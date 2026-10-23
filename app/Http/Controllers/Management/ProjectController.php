@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Management;
 use App\Http\Controllers\Controller;
 use App\Models\CompanyProfile;
 use App\Models\Project;
+use App\Models\ProjectActivityLog;
 use App\Models\ProjectAiChat;
 use App\Models\User;
 use App\Services\AIService;
@@ -26,30 +27,58 @@ class ProjectController extends Controller
         // Ambil project yang berada di bawah perusahaan yang dikelola user management ini
         $myCompanyIds = CompanyProfile::where('manager_id', Auth::id())->pluck('id');
 
-        $isArchived = $request->query('filter') === 'archived';
+        $filter = $request->query('filter', 'active'); // 'active', 'uat', 'completed', 'all', 'archived'
 
-        $projects = Project::where('is_archived', $isArchived)
-            ->where(function ($query) use ($myCompanyIds) {
-                $query->whereIn('company_profile_id', $myCompanyIds)
-                    ->orWhere('created_by', Auth::id());
-            })
+        $baseQuery = Project::where(function ($query) use ($myCompanyIds) {
+            $query->whereIn('company_profile_id', $myCompanyIds)
+                ->orWhere('created_by', Auth::id());
+        });
+
+        // 1. Masih Berjalan: belum diarsip, dan statusnya bukan Completed dan bukan UAT
+        $activeCount = (clone $baseQuery)->where('is_archived', false)
+            ->whereNotIn('status', ['Completed', 'UAT'])
+            ->count();
+
+        // 2. Arsip UAT: status = 'UAT'
+        $uatCount = (clone $baseQuery)->where('status', 'UAT')->count();
+
+        // 3. Arsip Selesai: status = 'Completed'
+        $completedCount = (clone $baseQuery)->where('status', 'Completed')->count();
+
+        // 4. Total Semua Project
+        $allCount = (clone $baseQuery)->count();
+
+        // Query berdasarkan filter tab yang dipilih
+        $projectsQuery = clone $baseQuery;
+
+        if ($filter === 'uat') {
+            $projectsQuery->where('status', 'UAT');
+        } elseif ($filter === 'completed') {
+            $projectsQuery->where('status', 'Completed');
+        } elseif ($filter === 'archived') {
+            $projectsQuery->where('is_archived', true);
+        } elseif ($filter === 'all') {
+            // Tampilkan semua tanpa filter status
+        } else {
+            // Default: 'active' (Masih Berjalan)
+            $projectsQuery->where('is_archived', false)
+                ->whereNotIn('status', ['Completed', 'UAT']);
+        }
+
+        $projects = $projectsQuery
             ->with(['company', 'creator'])
             ->latest()
-            ->paginate(10);
+            ->paginate(10)
+            ->withQueryString();
 
-        $activeCount = Project::where('is_archived', false)
-            ->where(function ($query) use ($myCompanyIds) {
-                $query->whereIn('company_profile_id', $myCompanyIds)
-                    ->orWhere('created_by', Auth::id());
-            })->count();
-
-        $archivedCount = Project::where('is_archived', true)
-            ->where(function ($query) use ($myCompanyIds) {
-                $query->whereIn('company_profile_id', $myCompanyIds)
-                    ->orWhere('created_by', Auth::id());
-            })->count();
-
-        return view('management.projects.index', compact('projects', 'isArchived', 'activeCount', 'archivedCount'));
+        return view('management.projects.index', compact(
+            'projects',
+            'filter',
+            'activeCount',
+            'uatCount',
+            'completedCount',
+            'allCount'
+        ));
     }
 
     public function create(Request $request): View
@@ -85,7 +114,7 @@ class ProjectController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'client_name' => ['nullable', 'string', 'max:255'],
             'category' => ['required', 'string', 'max:100'],
-            'status' => ['required', 'in:Planning,Active,On Hold,Completed'],
+            'status' => ['required', 'string', 'in:Planning,Active,UAT,Completed,On Hold'],
             'current_stage' => ['nullable', 'in:Planning,Development,Review,Revision,Launch'],
             'start_date' => ['nullable', 'date'],
             'deadline' => ['nullable', 'date'],
@@ -108,6 +137,7 @@ class ProjectController extends Controller
         $validated['budget'] = $request->input('budget', 0);
         $validated['budget_spent'] = $request->input('budget_spent', 0);
         $validated['progress_percentage'] = $request->input('progress_percentage', 0);
+        $validated['is_archived'] = in_array($validated['status'], ['Completed', 'UAT', 'On Hold']);
 
         $validated['company_profile_id'] = $request->filled('company_profile_id')
             ? $request->company_profile_id
@@ -215,6 +245,7 @@ class ProjectController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'client_name' => ['nullable', 'string', 'max:255'],
             'category' => ['required', 'string', 'max:100'],
+            'status' => ['required', 'string', 'in:Planning,Active,UAT,Completed,On Hold'],
             'current_stage' => ['nullable', 'in:Planning,Development,Review,Revision,Launch'],
             'start_date' => ['nullable', 'date'],
             'deadline' => ['nullable', 'date'],
@@ -251,6 +282,14 @@ class ProjectController extends Controller
         }
         $validated['documents'] = array_values($documents);
         $validated['team_matrix'] = array_values($request->input('team_matrix', []));
+
+        $validated['is_archived'] = in_array($validated['status'], ['Completed', 'UAT', 'On Hold']);
+        if ($validated['status'] === 'Completed') {
+            $validated['progress_percentage'] = 100;
+            $validated['current_stage'] = 'Launch';
+        } elseif ($validated['status'] === 'UAT' && in_array($project->current_stage, ['Planning', 'Development'])) {
+            $validated['current_stage'] = 'Review';
+        }
 
         $project->update($validated);
 
@@ -772,5 +811,120 @@ class ProjectController extends Controller
             : 'Project berhasil diaktifkan kembali.';
 
         return back()->with('success', $message);
+    }
+
+    /**
+     * Ubah status project dengan cepat (Masih Berjalan, UAT, Selesai, On Hold, Planning)
+     */
+    public function updateStatus(Request $request, Project $project): RedirectResponse
+    {
+        $myCompanyIds = CompanyProfile::where('manager_id', Auth::id())->pluck('id');
+        if ($project->created_by !== Auth::id() && ! $myCompanyIds->contains($project->company_profile_id)) {
+            abort(403, 'Akses Ditolak: Anda bukan pemilik atau pengelola proyek ini.');
+        }
+
+        $validated = $request->validate([
+            'status' => ['required', 'string', 'in:Active,UAT,Completed,Planning,On Hold'],
+        ]);
+
+        $newStatus = $validated['status'];
+        $updateData = ['status' => $newStatus];
+
+        if ($newStatus === 'Completed') {
+            $updateData['is_archived'] = true;
+            $updateData['progress_percentage'] = 100;
+            $updateData['current_stage'] = 'Launch';
+            $logAction = 'COMPLETED';
+            $logDesc = 'Proyek resmi diselesaikan (Status: Selesai, 100%) dan dipindahkan ke Arsip Selesai.';
+            $message = '🎉 Status proyek berhasil diubah menjadi Selesai dan dipindahkan ke Arsip Selesai.';
+        } elseif ($newStatus === 'UAT') {
+            $updateData['is_archived'] = true;
+            if (in_array($project->current_stage, ['Planning', 'Development'])) {
+                $updateData['current_stage'] = 'Review';
+            }
+            $logAction = 'UAT';
+            $logDesc = 'Proyek dialihkan ke tahap UAT (User Acceptance Testing) dan dipindahkan ke Arsip UAT.';
+            $message = '🧪 Proyek berhasil dipindahkan ke tahap UAT dan disimpan di Arsip UAT.';
+        } elseif ($newStatus === 'Active') {
+            $updateData['is_archived'] = false;
+            $logAction = 'ACTIVE';
+            $logDesc = 'Proyek diaktifkan kembali ke daftar Proyek Masih Berjalan.';
+            $message = '🚀 Proyek berhasil diaktifkan kembali ke daftar Proyek Masih Berjalan.';
+        } elseif ($newStatus === 'On Hold') {
+            $updateData['is_archived'] = true;
+            $logAction = 'ON_HOLD';
+            $logDesc = 'Proyek ditunda (On Hold) dan dipindahkan ke arsip.';
+            $message = '⏸️ Status proyek diubah menjadi On Hold (Ditunda).';
+        } else {
+            $updateData['is_archived'] = false;
+            $logAction = 'PLANNING';
+            $logDesc = 'Status proyek diset ke Perencanaan (Planning).';
+            $message = '📋 Status proyek diubah menjadi Planning (Perencanaan).';
+        }
+
+        $project->update($updateData);
+
+        ProjectActivityLog::record(
+            $project->id,
+            'project',
+            $logAction,
+            $logDesc
+        );
+
+        return back()->with('success', $message);
+    }
+
+    /**
+     * Selesaikan status proyek dan masukkan ke arsip
+     */
+    public function completeAndArchive(Request $request, Project $project): RedirectResponse
+    {
+        $myCompanyIds = CompanyProfile::where('manager_id', Auth::id())->pluck('id');
+        if ($project->created_by !== Auth::id() && ! $myCompanyIds->contains($project->company_profile_id)) {
+            abort(403, 'Akses Ditolak: Anda bukan pemilik atau pengelola proyek ini.');
+        }
+
+        $project->update([
+            'status' => 'Completed',
+            'current_stage' => 'Launch',
+            'progress_percentage' => 100,
+            'is_archived' => true,
+        ]);
+
+        ProjectActivityLog::record(
+            $project->id,
+            'project',
+            'COMPLETED',
+            'Proyek resmi diselesaikan (Status: Completed, 100% Selesai) dan berhasil dipindahkan ke Arsip Proyek.'
+        );
+
+        return back()
+            ->with('success', '🎉 Selamat! Proyek berhasil diselesaikan (Status: Completed, 100%) dan dipindahkan ke Arsip Proyek. Ringkasan Portofolio & showcase LinkedIn siap dipublikasikan!')
+            ->with('open_portfolio_overview', true);
+    }
+
+    /**
+     * Aktifkan kembali proyek dari arsip
+     */
+    public function reopenProject(Request $request, Project $project): RedirectResponse
+    {
+        $myCompanyIds = CompanyProfile::where('manager_id', Auth::id())->pluck('id');
+        if ($project->created_by !== Auth::id() && ! $myCompanyIds->contains($project->company_profile_id)) {
+            abort(403, 'Akses Ditolak: Anda bukan pemilik atau pengelola proyek ini.');
+        }
+
+        $project->update([
+            'status' => 'Active',
+            'is_archived' => false,
+        ]);
+
+        ProjectActivityLog::record(
+            $project->id,
+            'project',
+            'REOPENED',
+            'Proyek diaktifkan kembali dari Arsip ke daftar proyek aktif.'
+        );
+
+        return back()->with('success', 'Project berhasil diaktifkan kembali dari arsip ke daftar proyek aktif.');
     }
 }

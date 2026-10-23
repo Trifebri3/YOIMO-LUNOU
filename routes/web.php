@@ -95,6 +95,20 @@ Route::post('/shared/project/{token}/assets', [ClientPortalController::class, 's
 Route::delete('/shared/project/{token}/assets/{asset}', [ClientPortalController::class, 'deleteAssetRequirement'])->name('client.portal.assets.delete');
 Route::post('/shared/project/{token}/assets/{asset}/toggle-approval', [ClientPortalController::class, 'toggleAssetApproval'])->name('client.portal.assets.toggle-approval');
 
+// Client Activity Sessions & Collaboration Action Hub (Outside Chat)
+Route::post('/shared/project/{token}/sessions', [ClientPortalController::class, 'storeSession'])->name('client.portal.sessions.store');
+Route::patch('/shared/project/{token}/sessions/{session}', [ClientPortalController::class, 'updateSessionStatus'])->name('client.portal.sessions.update-status');
+Route::post('/shared/project/{token}/sessions/{session}/findings', [ClientPortalController::class, 'storeSessionFinding'])->name('client.portal.sessions.findings.store');
+Route::post('/shared/project/{token}/sessions/{session}/todos', [ClientPortalController::class, 'storeSessionTodo'])->name('client.portal.sessions.todos.store');
+Route::post('/shared/project/{token}/sessions/{session}/todos/{todoId}/toggle', [ClientPortalController::class, 'toggleSessionTodo'])->name('client.portal.sessions.todos.toggle');
+Route::post('/shared/project/{token}/sessions/{session}/action-plans', [ClientPortalController::class, 'storeSessionActionPlan'])->name('client.portal.sessions.action-plans.store');
+Route::post('/shared/project/{token}/sessions/{session}/action-plans/{planId}/status', [ClientPortalController::class, 'updateSessionActionPlanStatus'])->name('client.portal.sessions.action-plans.update-status');
+Route::post('/shared/project/{token}/sessions/{session}/approvals', [ClientPortalController::class, 'storeSessionApprovalRequest'])->name('client.portal.sessions.approvals.store');
+Route::post('/shared/project/{token}/sessions/{session}/approvals/{approvalId}/respond', [ClientPortalController::class, 'respondSessionApproval'])->name('client.portal.sessions.approvals.respond');
+Route::post('/shared/project/{token}/sessions/{session}/client-tasks', [ClientPortalController::class, 'storeSessionClientTask'])->name('client.portal.sessions.client-tasks.store');
+Route::post('/shared/project/{token}/sessions/{session}/client-tasks/{taskId}/complete', [ClientPortalController::class, 'completeSessionClientTask'])->name('client.portal.sessions.client-tasks.complete');
+Route::post('/shared/project/{token}/sessions/{session}/notes', [ClientPortalController::class, 'storeSessionNote'])->name('client.portal.sessions.notes.store');
+
 // 1. Superadmin Area
 Route::middleware(['auth', 'verified', 'role:superadmin'])
     ->prefix('superadmin')
@@ -177,7 +191,10 @@ Route::middleware(['auth', 'verified', 'role:management,superadmin'])
 
         // Main Project Resource
         Route::resource('projects', ManagementProjectController::class);
+        Route::post('/projects/{project}/update-status', [ManagementProjectController::class, 'updateStatus'])->name('projects.update-status');
         Route::post('/projects/{project}/toggle-archive', [ManagementProjectController::class, 'toggleArchive'])->name('projects.toggle-archive');
+        Route::post('/projects/{project}/complete-and-archive', [ManagementProjectController::class, 'completeAndArchive'])->name('projects.complete-and-archive');
+        Route::post('/projects/{project}/reopen', [ManagementProjectController::class, 'reopenProject'])->name('projects.reopen');
         Route::post('/ai-generate', [LocalAIController::class, 'generate'])->name('ai-generate');
         // Rute Klaim Tugas Terbuka (Claim Task)
         Route::post('/projects/{project}/tasks/{task}/claim', [ManagementTaskController::class, 'claim'])->name('projects.tasks.claim');

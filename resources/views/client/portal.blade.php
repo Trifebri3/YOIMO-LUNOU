@@ -160,6 +160,11 @@
             </div>
         </section>
 
+        <!-- 2.5. Sesi Aktivitas & Kolaborasi Terstruktur (Diluar Chat) -->
+        @if(isset($activeSession))
+            @include('client.partials.session-hub')
+        @endif
+
         <!-- 3. Roadmap & Active Tasks Grid -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
             

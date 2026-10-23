@@ -79,14 +79,28 @@
     </div>
 
     <!-- Project List Filter Tabs -->
-    <div class="flex items-center gap-2 pb-1">
-        <a href="{{ route('management.projects.index') }}" 
-           class="px-4 py-2 text-xs font-black rounded-xl transition-all {{ !$isArchived ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold' }}">
-            Project Aktif ({{ $activeCount }})
+    <div class="flex flex-wrap items-center gap-2 pb-1">
+        <a href="{{ route('management.projects.index', ['filter' => 'active']) }}" 
+           class="px-4 py-2 text-xs font-black rounded-xl transition-all flex items-center gap-2 {{ $filter === 'active' ? 'bg-indigo-600 text-white shadow-sm ring-2 ring-indigo-600/20' : 'bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold' }}">
+            <span class="w-2 h-2 rounded-full {{ $filter === 'active' ? 'bg-emerald-400' : 'bg-emerald-500' }}"></span>
+            <span>Masih Berjalan ({{ $activeCount }})</span>
         </a>
-        <a href="{{ route('management.projects.index', ['filter' => 'archived']) }}" 
-           class="px-4 py-2 text-xs font-black rounded-xl transition-all {{ $isArchived ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold' }}">
-            Diarsipkan ({{ $archivedCount }})
+
+        <a href="{{ route('management.projects.index', ['filter' => 'uat']) }}" 
+           class="px-4 py-2 text-xs font-black rounded-xl transition-all flex items-center gap-2 {{ $filter === 'uat' ? 'bg-purple-600 text-white shadow-sm ring-2 ring-purple-600/20' : 'bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold' }}">
+            <span class="w-2 h-2 rounded-full {{ $filter === 'uat' ? 'bg-purple-300' : 'bg-purple-500' }}"></span>
+            <span>Arsip UAT ({{ $uatCount }})</span>
+        </a>
+
+        <a href="{{ route('management.projects.index', ['filter' => 'completed']) }}" 
+           class="px-4 py-2 text-xs font-black rounded-xl transition-all flex items-center gap-2 {{ $filter === 'completed' ? 'bg-emerald-600 text-white shadow-sm ring-2 ring-emerald-600/20' : 'bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold' }}">
+            <span class="w-2 h-2 rounded-full {{ $filter === 'completed' ? 'bg-emerald-200' : 'bg-emerald-500' }}"></span>
+            <span>Arsip Selesai ({{ $completedCount }})</span>
+        </a>
+
+        <a href="{{ route('management.projects.index', ['filter' => 'all']) }}" 
+           class="px-4 py-2 text-xs font-black rounded-xl transition-all flex items-center gap-2 {{ $filter === 'all' ? 'bg-slate-900 text-white shadow-sm ring-2 ring-slate-900/20' : 'bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold' }}">
+            <span>Semua Proyek ({{ $allCount }})</span>
         </a>
     </div>
 
@@ -143,40 +157,109 @@
                             </td>
 
                             <td class="py-4 px-6">
-                                <span class="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-[10px] font-bold uppercase">
-                                    {{ $p->status }}
-                                </span>
+                                @if($p->status === 'Completed')
+                                    <span class="px-2.5 py-1 bg-slate-900 text-white rounded-lg text-[10px] font-black uppercase flex items-center gap-1 w-max">
+                                        🏁 Selesai
+                                    </span>
+                                @elseif($p->status === 'UAT')
+                                    <span class="px-2.5 py-1 bg-purple-100 text-purple-800 border border-purple-200 rounded-lg text-[10px] font-black uppercase flex items-center gap-1 w-max">
+                                        🧪 Arsip UAT
+                                    </span>
+                                @elseif($p->status === 'Active')
+                                    <span class="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-[10px] font-black uppercase flex items-center gap-1 w-max">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                        Berjalan
+                                    </span>
+                                @elseif($p->status === 'Planning')
+                                    <span class="px-2.5 py-1 bg-sky-50 text-sky-700 border border-sky-200 rounded-lg text-[10px] font-black uppercase flex items-center gap-1 w-max">
+                                        📋 Planning
+                                    </span>
+                                @elseif($p->status === 'On Hold')
+                                    <span class="px-2.5 py-1 bg-amber-50 text-amber-700 border border-amber-200 rounded-lg text-[10px] font-black uppercase flex items-center gap-1 w-max">
+                                        ⏸️ On Hold
+                                    </span>
+                                @else
+                                    <span class="px-2.5 py-1 bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-[10px] font-black uppercase w-max">
+                                        {{ $p->status }}
+                                    </span>
+                                @endif
                             </td>
 
                             <td class="py-4 px-6 text-right">
-                                <div class="flex items-center justify-end gap-2">
+                                <div class="flex items-center justify-end gap-1.5">
+                                    <!-- Detail Project -->
                                     <a href="{{ route('management.projects.show', $p->id) }}" class="p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-all" title="Detail Project">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
                                         </svg>
                                     </a>
+
+                                    <!-- Edit Project -->
                                     <a href="{{ route('management.projects.edit', $p->id) }}" class="p-2 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-xl transition-all" title="Edit Project">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
                                         </svg>
                                     </a>
-                                    <form method="POST" action="{{ route('management.projects.toggle-archive', $p->id) }}">
-                                        @csrf
-                                        <button type="submit" class="p-2 text-slate-500 {{ $p->is_archived ? 'hover:text-emerald-600 hover:bg-emerald-50' : 'hover:text-amber-600 hover:bg-amber-50' }} rounded-xl transition-all" title="{{ $p->is_archived ? 'Aktifkan Kembali Project' : 'Arsipkan Project' }}">
-                                            @if($p->is_archived)
-                                                <!-- Icon Restore / Arrow Up -->
+
+                                    <!-- Quick Status Actions -->
+                                    @if($p->status === 'Active' || $p->status === 'Planning')
+                                        <!-- Tombol Pindah ke Arsip UAT -->
+                                        <form method="POST" action="{{ route('management.projects.update-status', $p->id) }}">
+                                            @csrf
+                                            <input type="hidden" name="status" value="UAT">
+                                            <button type="submit" class="p-2 text-slate-500 hover:text-purple-600 hover:bg-purple-50 rounded-xl transition-all" title="Pindahkan ke Arsip UAT">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path>
                                                 </svg>
-                                            @else
-                                                <!-- Icon Archive / Box -->
+                                            </button>
+                                        </form>
+
+                                        <!-- Tombol Selesaikan & Arsip -->
+                                        <form method="POST" action="{{ route('management.projects.update-status', $p->id) }}" onsubmit="return confirm('Selesaikan proyek ini (100% Selesai) dan masukkan ke Arsip Selesai?')">
+                                            @csrf
+                                            <input type="hidden" name="status" value="Completed">
+                                            <button type="submit" class="p-2 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-xl transition-all" title="Selesaikan Proyek (Arsip Selesai)">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"></path>
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                                                 </svg>
-                                            @endif
-                                        </button>
-                                    </form>
+                                            </button>
+                                        </form>
+                                    @elseif($p->status === 'UAT')
+                                        <!-- Dari UAT ke Masih Berjalan -->
+                                        <form method="POST" action="{{ route('management.projects.update-status', $p->id) }}">
+                                            @csrf
+                                            <input type="hidden" name="status" value="Active">
+                                            <button type="submit" class="p-2 text-purple-600 hover:text-emerald-600 hover:bg-emerald-50 rounded-xl transition-all" title="Kembalikan ke Masih Berjalan">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                                                </svg>
+                                            </button>
+                                        </form>
+                                        <!-- Dari UAT ke Selesai -->
+                                        <form method="POST" action="{{ route('management.projects.update-status', $p->id) }}" onsubmit="return confirm('Selesaikan proyek ini dan pindahkan ke Arsip Selesai?')">
+                                            @csrf
+                                            <input type="hidden" name="status" value="Completed">
+                                            <button type="submit" class="p-2 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-xl transition-all" title="Selesaikan Proyek (Arsip Selesai)">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                                </svg>
+                                            </button>
+                                        </form>
+                                    @elseif($p->status === 'Completed')
+                                        <!-- Dari Selesai ke Masih Berjalan -->
+                                        <form method="POST" action="{{ route('management.projects.update-status', $p->id) }}">
+                                            @csrf
+                                            <input type="hidden" name="status" value="Active">
+                                            <button type="submit" class="p-2 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-xl transition-all" title="Buka Kembali ke Masih Berjalan">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                                                </svg>
+                                            </button>
+                                        </form>
+                                    @endif
+
+                                    <!-- Hapus Project -->
                                     <form method="POST" action="{{ route('management.projects.destroy', $p->id) }}" onsubmit="return confirm('Apakah Anda yakin ingin menghapus project ini?')">
                                         @csrf
                                         @method('DELETE')

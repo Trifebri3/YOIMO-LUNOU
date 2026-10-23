@@ -116,11 +116,12 @@
                 <div>
                     <label class="block text-xs font-bold text-slate-700 uppercase mb-2">Status & Prioritas</label>
                     <div class="grid grid-cols-2 gap-2">
-                        <select name="status" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:ring-indigo-500">
-                            <option value="Planning">Planning</option>
-                            <option value="Active">Active</option>
-                            <option value="On Hold">On Hold</option>
-                            <option value="Completed">Completed</option>
+                        <select name="status" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold focus:ring-indigo-500">
+                            <option value="Active" selected>🟢 Masih Berjalan (Aktif)</option>
+                            <option value="UAT">🧪 Arsip UAT (Testing Klien)</option>
+                            <option value="Planning">📋 Planning (Perencanaan)</option>
+                            <option value="On Hold">⏸️ On Hold (Ditunda)</option>
+                            <option value="Completed">🏁 Arsip Selesai (Completed)</option>
                         </select>
                         <select name="priority" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:ring-indigo-500">
                             <option value="Low">Low</option>
@@ -129,6 +130,7 @@
                             <option value="Urgent">Urgent</option>
                         </select>
                     </div>
+                    <p class="text-[10px] text-slate-400 mt-1 font-semibold">* Proyek UAT akan masuk ke Arsip UAT, dan Selesai masuk ke Arsip Selesai agar daftar proyek aktif tetap rapi.</p>
                 </div>
 
                 <!-- Tahap Timeline (Otomatis) -->

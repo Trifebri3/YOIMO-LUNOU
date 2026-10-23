@@ -12,6 +12,56 @@
         </div>
     @endif
 
+    <!-- Banner Status Khusus (UAT / Selesai / On Hold) -->
+    @if($project->status === 'UAT')
+        <div class="bg-gradient-to-r from-purple-50 via-indigo-50 to-purple-50 border border-purple-200 text-purple-900 p-5 rounded-3xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-purple-600 text-white flex items-center justify-center shrink-0 text-lg shadow-sm">
+                    🧪
+                </div>
+                <div>
+                    <h4 class="text-xs font-black uppercase tracking-wider text-purple-900">Proyek Berada di Arsip UAT (User Acceptance Testing)</h4>
+                    <p class="text-xs text-purple-700 mt-0.5 font-medium">Proyek sedang dalam tahap uji coba oleh klien & disembunyikan dari daftar proyek berjalan agar tidak menumpuk.</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <form method="POST" action="{{ route('management.projects.update-status', $project->id) }}">
+                    @csrf
+                    <input type="hidden" name="status" value="Active">
+                    <button type="submit" class="px-4 py-2 bg-white hover:bg-slate-50 border border-purple-200 text-purple-800 text-xs font-bold rounded-xl transition-all shadow-xs flex items-center gap-1.5 cursor-pointer">
+                        <span>🚀 Kembalikan ke Berjalan</span>
+                    </button>
+                </form>
+                <form method="POST" action="{{ route('management.projects.update-status', $project->id) }}" onsubmit="return confirm('Selesaikan proyek ini (100% Selesai) dan masukkan ke Arsip Selesai?')">
+                    @csrf
+                    <input type="hidden" name="status" value="Completed">
+                    <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition-all shadow-xs flex items-center gap-1.5 cursor-pointer">
+                        <span>🏁 Selesaikan Proyek</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    @elseif($project->status === 'Completed')
+        <div class="bg-gradient-to-r from-emerald-50 via-slate-50 to-emerald-50 border border-emerald-200 text-emerald-950 p-5 rounded-3xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-slate-900 text-white flex items-center justify-center shrink-0 text-lg shadow-sm">
+                    🏁
+                </div>
+                <div>
+                    <h4 class="text-xs font-black uppercase tracking-wider text-slate-900">Proyek Telah Selesai (Arsip Selesai)</h4>
+                    <p class="text-xs text-slate-600 mt-0.5 font-medium">Proyek ini telah tuntas 100%, disimpan di arsip, dan siap dipublikasikan ke portofolio atau media sosial.</p>
+                </div>
+            </div>
+            <form method="POST" action="{{ route('management.projects.update-status', $project->id) }}">
+                @csrf
+                <input type="hidden" name="status" value="Active">
+                <button type="submit" class="px-4 py-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 text-xs font-bold rounded-xl transition-all shadow-xs flex items-center gap-1.5 cursor-pointer">
+                    <span>🚀 Buka Kembali ke Masih Berjalan</span>
+                </button>
+            </form>
+        </div>
+    @endif
+
     <!-- 1. Header & Timeline Stage Tracker -->
     <div class="bg-white border border-slate-100 rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
         <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
@@ -20,6 +70,34 @@
                     <span class="px-3 py-1 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-xl text-[10px] font-black uppercase tracking-wider">
                         {{ $project->category }}
                     </span>
+
+                    <!-- Status Badge -->
+                    @if($project->status === 'Completed')
+                        <span class="px-3 py-1 bg-slate-900 text-white rounded-xl text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 shadow-xs">
+                            🏁 Arsip Selesai (100%)
+                        </span>
+                    @elseif($project->status === 'UAT')
+                        <span class="px-3 py-1 bg-purple-100 text-purple-800 border border-purple-200 rounded-xl text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 shadow-xs">
+                            <span class="w-1.5 h-1.5 rounded-full bg-purple-600 animate-pulse"></span>
+                            🧪 Arsip UAT
+                        </span>
+                    @elseif($project->status === 'On Hold')
+                        <span class="px-3 py-1 bg-amber-50 text-amber-700 border border-amber-200 rounded-xl text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                            ⏸️ On Hold
+                        </span>
+                    @elseif($project->status === 'Planning')
+                        <span class="px-3 py-1 bg-sky-50 text-sky-700 border border-sky-200 rounded-xl text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>
+                            📋 Planning
+                        </span>
+                    @else
+                        <span class="px-3 py-1 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-xl text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 shadow-xs">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                            🟢 Masih Berjalan
+                        </span>
+                    @endif
+
                     <span class="text-xs text-slate-400 font-semibold">• {{ $project->company->company_name ?? 'Workspace' }}</span>
                 </div>
                 <h1 class="text-2xl sm:text-3xl font-black text-slate-900 mt-2 tracking-tight">{{ $project->name }}</h1>
@@ -81,8 +159,91 @@
                     <span class="truncate">Log Aktivitas</span>
                 </a>
 
-                <!-- Action Button Row for Edit & Delete (Full width on mobile grid, auto inline on desktop) -->
+                <!-- Action Button Row for Status, Edit & Delete -->
                 <div class="flex items-center gap-2 col-span-2 sm:col-span-1 justify-center w-full lg:w-auto">
+                    <!-- Ubah Status Dropdown (Quick Status Switcher) -->
+                    <div class="relative flex-1 lg:flex-none">
+                        <button type="button" onclick="document.getElementById('show-status-dropdown').classList.toggle('hidden')" 
+                                class="w-full px-3 py-2 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-xs" title="Ubah Status Proyek">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                            <span class="truncate">Status</span>
+                            <svg class="w-3 h-3 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                        </button>
+
+                        <div id="show-status-dropdown" class="hidden absolute right-0 mt-2 w-64 bg-white border border-slate-200 rounded-2xl shadow-2xl p-2 z-50 space-y-1">
+                            <div class="px-3 py-1.5 text-[10px] font-black text-slate-400 uppercase tracking-wider border-b border-slate-100">
+                                Pindahkan Status Proyek
+                            </div>
+
+                            <!-- Masih Berjalan -->
+                            <form method="POST" action="{{ route('management.projects.update-status', $project->id) }}">
+                                @csrf
+                                <input type="hidden" name="status" value="Active">
+                                <button type="submit" class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-between transition-colors {{ $project->status === 'Active' ? 'bg-emerald-50 text-emerald-700' : 'text-slate-700 hover:bg-slate-50' }}">
+                                    <span class="flex items-center gap-2">
+                                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                                        Masih Berjalan
+                                    </span>
+                                    @if($project->status === 'Active') <span class="text-[10px] text-emerald-600 font-black">✓ Aktif</span> @endif
+                                </button>
+                            </form>
+
+                            <!-- Arsip UAT -->
+                            <form method="POST" action="{{ route('management.projects.update-status', $project->id) }}" onsubmit="return confirm('Pindahkan proyek ini ke tahap UAT (Arsip UAT)? Proyek akan dipindahkan dari daftar proyek berjalan utama.')">
+                                @csrf
+                                <input type="hidden" name="status" value="UAT">
+                                <button type="submit" class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-between transition-colors {{ $project->status === 'UAT' ? 'bg-purple-50 text-purple-700' : 'text-slate-700 hover:bg-slate-50' }}">
+                                    <span class="flex items-center gap-2">
+                                        <span class="w-2 h-2 rounded-full bg-purple-500"></span>
+                                        Arsip UAT (Testing Klien)
+                                    </span>
+                                    @if($project->status === 'UAT') <span class="text-[10px] text-purple-600 font-black">✓ Aktif</span> @endif
+                                </button>
+                            </form>
+
+                            <!-- Arsip Selesai -->
+                            <form method="POST" action="{{ route('management.projects.update-status', $project->id) }}" onsubmit="return confirm('Selesaikan proyek ini (100% Selesai) dan masukkan ke Arsip Selesai?')">
+                                @csrf
+                                <input type="hidden" name="status" value="Completed">
+                                <button type="submit" class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-between transition-colors {{ $project->status === 'Completed' ? 'bg-emerald-50 text-emerald-700' : 'text-slate-700 hover:bg-slate-50' }}">
+                                    <span class="flex items-center gap-2">
+                                        <span class="w-2 h-2 rounded-full bg-slate-900"></span>
+                                        Arsip Selesai (100%)
+                                    </span>
+                                    @if($project->status === 'Completed') <span class="text-[10px] text-emerald-600 font-black">✓ Aktif</span> @endif
+                                </button>
+                            </form>
+
+                            <div class="border-t border-slate-100 my-1"></div>
+
+                            <!-- Planning -->
+                            <form method="POST" action="{{ route('management.projects.update-status', $project->id) }}">
+                                @csrf
+                                <input type="hidden" name="status" value="Planning">
+                                <button type="submit" class="w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-50 flex items-center justify-between transition-colors">
+                                    <span class="flex items-center gap-2">
+                                        <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+                                        Planning (Perencanaan)
+                                    </span>
+                                    @if($project->status === 'Planning') <span class="text-[10px] text-sky-600 font-black">✓</span> @endif
+                                </button>
+                            </form>
+
+                            <!-- On Hold -->
+                            <form method="POST" action="{{ route('management.projects.update-status', $project->id) }}">
+                                @csrf
+                                <input type="hidden" name="status" value="On Hold">
+                                <button type="submit" class="w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-50 flex items-center justify-between transition-colors">
+                                    <span class="flex items-center gap-2">
+                                        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                                        On Hold (Ditunda)
+                                    </span>
+                                    @if($project->status === 'On Hold') <span class="text-[10px] text-amber-600 font-black">✓</span> @endif
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
                     <!-- Edit Project -->
                     <a href="{{ route('management.projects.edit', $project->id) }}" class="flex-1 lg:flex-none px-3.5 py-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 font-bold rounded-xl transition-all flex justify-center items-center" title="Edit Rincian Project">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
@@ -377,6 +538,14 @@
 </div>
 @push('scripts')
 <script>
+    // Close status dropdown when clicking outside
+    document.addEventListener('click', function(event) {
+        const dropdown = document.getElementById('show-status-dropdown');
+        if (dropdown && !dropdown.contains(event.target) && !event.target.closest('button[onclick*="show-status-dropdown"]')) {
+            dropdown.classList.add('hidden');
+        }
+    });
+
     // Project Specific AI counselor Discussion
     let projectRecognition = null;
     let isProjectListening = false;

@@ -9,10 +9,23 @@
         ? $company 
         : (isset($project) && $project->company ? $project->company : $assignedCompanies->first());
 
-    // Ambil list proyek khusus untuk company yang sedang aktif (hanya yang aktif/belum diarsip)
+    // Ambil list proyek Masih Berjalan (belum diarsip & bukan Completed/UAT)
     $companyProjects = $activeCompany 
-        ? \App\Models\Project::where('company_profile_id', $activeCompany->id)->where('is_archived', false)->latest()->take(6)->get() 
+        ? \App\Models\Project::where('company_profile_id', $activeCompany->id)
+            ->where('is_archived', false)
+            ->whereNotIn('status', ['Completed', 'UAT'])
+            ->latest()
+            ->take(6)
+            ->get() 
         : collect();
+
+    // Hitung Arsip UAT dan Arsip Selesai
+    $companyUatCount = $activeCompany 
+        ? \App\Models\Project::where('company_profile_id', $activeCompany->id)->where('status', 'UAT')->count() 
+        : 0;
+    $companyCompletedCount = $activeCompany 
+        ? \App\Models\Project::where('company_profile_id', $activeCompany->id)->where('status', 'Completed')->count() 
+        : 0;
 
     // Dapatkan data poin/level user
     $userPoint = \App\Models\UserPoint::firstOrCreate(
@@ -174,10 +187,10 @@
                 </nav>
             </div>
 
-            <!-- DAFTAR PROYEK AKTIF (Sesuai Company Terpilih) -->
+            <!-- DAFTAR PROYEK (Hanya Masih Berjalan) -->
             <div>
                 <div class="flex items-center justify-between mb-2.5">
-                    <span class="text-[10px] font-bold text-slate-400 tracking-wider uppercase block">DAFTAR PROYEK</span>
+                    <span class="text-[10px] font-bold text-slate-400 tracking-wider uppercase block">PROYEK BERJALAN</span>
                     @if($activeCompany)
                         <a href="{{ route('management.projects.create', ['company_id' => $activeCompany->id]) }}" class="text-[10px] font-bold text-emerald-600 hover:text-emerald-700">+ Baru</a>
                     @endif
@@ -194,8 +207,28 @@
                             <span class="truncate">{{ $sp->name }}</span>
                         </a>
                     @empty
-                        <span class="text-[11px] text-slate-400 px-3.5 py-1 block italic">Belum ada proyek</span>
+                        <span class="text-[11px] text-slate-400 px-3.5 py-1 block italic">Tidak ada proyek aktif</span>
                     @endforelse
+                </div>
+
+                <!-- Tautan Cepat Arsip UAT & Selesai -->
+                <div class="pt-2.5 mt-2.5 border-t border-slate-100 space-y-1">
+                    <a href="{{ route('management.projects.index', ['filter' => 'uat']) }}" 
+                       class="flex items-center justify-between px-3 py-1.5 rounded-xl text-[11px] font-semibold text-purple-700 hover:bg-purple-50 transition-colors">
+                        <span class="flex items-center gap-2">
+                            <span class="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
+                            <span>Arsip UAT</span>
+                        </span>
+                        <span class="px-1.5 py-0.5 bg-purple-100 text-purple-800 rounded-md text-[9px] font-black">{{ $companyUatCount }}</span>
+                    </a>
+                    <a href="{{ route('management.projects.index', ['filter' => 'completed']) }}" 
+                       class="flex items-center justify-between px-3 py-1.5 rounded-xl text-[11px] font-semibold text-slate-600 hover:bg-slate-50 transition-colors">
+                        <span class="flex items-center gap-2">
+                            <span class="w-1.5 h-1.5 rounded-full bg-slate-800"></span>
+                            <span>Arsip Selesai</span>
+                        </span>
+                        <span class="px-1.5 py-0.5 bg-slate-100 text-slate-700 rounded-md text-[9px] font-black">{{ $companyCompletedCount }}</span>
+                    </a>
                 </div>
             </div>
         </div>

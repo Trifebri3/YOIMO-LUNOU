@@ -130,6 +130,11 @@ class Project extends Model
         return $this->hasMany(ProjectAssetRequirement::class, 'project_id')->orderBy('sort_order', 'asc')->orderBy('id', 'asc');
     }
 
+    public function clientActivitySessions()
+    {
+        return $this->hasMany(ClientActivitySession::class, 'project_id')->orderBy('session_date', 'desc')->orderBy('id', 'desc');
+    }
+
     public function recalculateProgressAndStage()
     {
         $totalTasks = $this->tasks()->count();

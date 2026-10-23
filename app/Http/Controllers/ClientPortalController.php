@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ClientActivitySession;
 use App\Models\Project;
 use App\Models\ProjectAssetRequirement;
 use App\Models\ProjectMessage;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class ClientPortalController extends Controller
 {
@@ -103,7 +105,132 @@ class ClientPortalController extends Controller
             return $this->generateProjectAiReport($project, $roadmaps, $tasks);
         });
 
-        return view('client.portal', compact('project', 'roadmaps', 'tasks', 'progress', 'questions', 'messages', 'aiReport', 'assetRequirements', 'totalAssets', 'submittedAssets', 'assetProgress'));
+        // 8. Get Client Activity Sessions & Action Hub
+        $activitySessions = $project->clientActivitySessions()->get();
+        if ($activitySessions->isEmpty()) {
+            $defaultSession = $project->clientActivitySessions()->create([
+                'session_title' => 'Uji Coba Sistem & Evaluasi Kendala Operasional',
+                'activity_type' => 'Pengujian Sistem / UAT',
+                'session_date' => now()->toDateString(),
+                'summary' => 'Dokumentasi hasil pengujian sistem, penanganan temuan kendala (A, B, C, D), rencana tindak lanjut pengembangan Nasha Academy, serta persetujuan resmi klien.',
+                'status' => 'active',
+                'findings' => [
+                    [
+                        'id' => 'find_1',
+                        'title' => 'Kendala sinkronisasi data transaksi offline ke cloud server',
+                        'severity' => 'tinggi',
+                        'document_link' => 'https://docs.google.com',
+                        'document_name' => 'Dokumen Berita Acara Uji Coba v1.2',
+                        'note' => 'Terjadi delay response ketika koneksi internet tidak stabil pada saat cetak struk kasir.',
+                    ],
+                    [
+                        'id' => 'find_2',
+                        'title' => 'Perlu optimasi flow pencarian menu & kategori produk',
+                        'severity' => 'sedang',
+                        'document_link' => '',
+                        'document_name' => 'Catatan Pengujian UI Kasir',
+                        'note' => 'Pencarian barcode scan sudah berjalan cepat, namun filter kategori butuh auto-suggest.',
+                    ],
+                ],
+                'todos' => [
+                    [
+                        'id' => 'todo_1',
+                        'task' => 'Kendala A: Perbaikan sinkronisasi background worker & offline storage',
+                        'status' => 'completed',
+                        'completed_at' => now()->subHours(4)->format('d M Y H:i'),
+                        'completed_by' => 'Tim Pengembang',
+                    ],
+                    [
+                        'id' => 'todo_2',
+                        'task' => 'Kendala B: Penyesuaian template cetak struk kasir bluetooth & thermal printer',
+                        'status' => 'in_progress',
+                        'completed_at' => null,
+                        'completed_by' => null,
+                    ],
+                    [
+                        'id' => 'todo_3',
+                        'task' => 'Kendala C: Verifikasi laporan rekap kas masuk & keluar harian shift kasir',
+                        'status' => 'pending',
+                        'completed_at' => null,
+                        'completed_by' => null,
+                    ],
+                    [
+                        'id' => 'todo_4',
+                        'task' => 'Kendala D: Testing konektivitas payment gateway QRIS dinamis',
+                        'status' => 'pending',
+                        'completed_at' => null,
+                        'completed_by' => null,
+                    ],
+                ],
+                'action_plans' => [
+                    [
+                        'id' => 'plan_1',
+                        'step_number' => 1,
+                        'title' => 'Penyelesaian Galat & Bug Fixing Prioritas',
+                        'description' => 'Perbaikan kendala sinkronisasi offline dan stabilisasi modul transaksi kasir.',
+                        'target_phase' => 'Tahap 1',
+                        'status' => 'in_progress',
+                    ],
+                    [
+                        'id' => 'plan_2',
+                        'step_number' => 2,
+                        'title' => 'Implementasi Rekomendasi Nasha Academy & Integrasi Modul Baru',
+                        'description' => 'Penyusunan kurikulum onboarding tim kasir dan penerapan modul analitik transaksi bisnis.',
+                        'target_phase' => 'Tahap 2',
+                        'status' => 'planned',
+                    ],
+                    [
+                        'id' => 'plan_3',
+                        'step_number' => 3,
+                        'title' => 'Final UAT Bersama Klien & Peluncuran Resmi (Go-Live)',
+                        'description' => 'Pengujian akhir menyeluruh, serah terima akun live merchant, dan aktivasi pemantauan 24/7.',
+                        'target_phase' => 'Tahap 3',
+                        'status' => 'planned',
+                    ],
+                ],
+                'approval_requests' => [
+                    [
+                        'id' => 'appr_1',
+                        'title' => 'Persetujuan Rencana Implementasi: Modul & Rekomendasi Nasha Academy',
+                        'description' => 'Apakah skema program rekomendasi Nasha Academy dan penambahan fitur analitik disetujui (ACC) untuk mulai dikerjakan pada Tahap 2?',
+                        'requested_by' => 'Tim Manajemen Yoimo',
+                        'status' => 'pending',
+                        'client_feedback' => null,
+                        'responded_at' => null,
+                        'responded_by' => null,
+                    ],
+                ],
+                'client_tasks' => [
+                    [
+                        'id' => 'task_1',
+                        'title' => 'Verifikasi & Lengkapi Data Akun Merchant Pembayaran',
+                        'instruction' => 'Silakan buka tautan dashboard merchant berikut dan konfirmasi bahwa credentials QRIS sudah aktif.',
+                        'action_link' => 'https://dashboard.midtrans.com',
+                        'link_label' => 'Buka Dashboard Merchant',
+                        'deadline' => now()->addDays(3)->format('d M Y'),
+                        'status' => 'pending',
+                        'completed_at' => null,
+                        'client_note' => null,
+                    ],
+                ],
+                'client_notes' => [
+                    [
+                        'id' => 'note_1',
+                        'author_name' => 'Tim Yoimo',
+                        'role' => 'management',
+                        'content' => 'Silakan periksa daftar kendala dan rencana tindak lanjut di atas. Jika program Nasha Academy sudah sesuai, mohon klik tombol ACC agar tim kami dapat langsung mengeksekusi.',
+                        'created_at' => now()->subHours(2)->format('d M Y H:i'),
+                    ],
+                ],
+                'created_by' => Auth::id() ?? $project->created_by,
+            ]);
+            $activitySessions = collect([$defaultSession]);
+        }
+
+        $selectedSessionId = request()->query('session_id');
+        $activeSession = $activitySessions->firstWhere('id', $selectedSessionId) ?? $activitySessions->first();
+
+        return view('client.portal', compact('project', 'roadmaps', 'tasks', 'progress', 'questions', 'messages', 'aiReport', 'assetRequirements', 'totalAssets', 'submittedAssets', 'assetProgress', 'activitySessions', 'activeSession'));
     }
 
     /**
@@ -571,5 +698,447 @@ ATURAN OUTPUT:
         }
 
         return back()->with('success', $newStatus === 'approved' ? 'Aset disetujui!' : 'Status persetujuan dibatalkan.');
+    }
+
+    /**
+     * Buat Sesi Aktivitas Baru
+     */
+    public function storeSession(Request $request, $token)
+    {
+        $project = Project::where('share_token', $token)->firstOrFail();
+
+        $validated = $request->validate([
+            'session_title' => ['required', 'string', 'max:255'],
+            'activity_type' => ['required', 'string', 'max:100'],
+            'session_date' => ['nullable', 'date'],
+            'summary' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $session = $project->clientActivitySessions()->create([
+            'session_title' => $validated['session_title'],
+            'activity_type' => $validated['activity_type'],
+            'session_date' => $validated['session_date'] ?? now()->toDateString(),
+            'summary' => $validated['summary'] ?? null,
+            'status' => 'active',
+            'findings' => [],
+            'todos' => [],
+            'action_plans' => [],
+            'approval_requests' => [],
+            'client_tasks' => [],
+            'client_notes' => [],
+            'created_by' => Auth::id() ?? $project->created_by,
+        ]);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Sesi aktivitas berhasil dibuat.',
+                'session' => $session,
+            ]);
+        }
+
+        return redirect()->route('client.portal.show', ['token' => $token, 'session_id' => $session->id])
+            ->with('success', 'Sesi aktivitas baru berhasil dibuat!');
+    }
+
+    /**
+     * Perbarui Status Sesi (active, completed, archived)
+     */
+    public function updateSessionStatus(Request $request, $token, ClientActivitySession $session)
+    {
+        $project = Project::where('share_token', $token)->firstOrFail();
+        abort_if($session->project_id !== $project->id, 404);
+
+        $status = $request->validate([
+            'status' => ['required', 'string', 'in:active,completed,archived'],
+        ])['status'];
+
+        $session->update(['status' => $status]);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json(['success' => true, 'message' => 'Status sesi diperbarui.', 'session' => $session]);
+        }
+
+        return redirect()->route('client.portal.show', ['token' => $token, 'session_id' => $session->id])
+            ->with('success', 'Status sesi aktivitas diperbarui!');
+    }
+
+    /**
+     * Tambah Temuan & Dokumen pada Sesi
+     */
+    public function storeSessionFinding(Request $request, $token, ClientActivitySession $session)
+    {
+        $project = Project::where('share_token', $token)->firstOrFail();
+        abort_if($session->project_id !== $project->id, 404);
+
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'severity' => ['required', 'string', 'in:rendah,sedang,tinggi,kritis'],
+            'document_name' => ['nullable', 'string', 'max:255'],
+            'document_link' => ['nullable', 'string', 'max:1000'],
+            'note' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $findings = $session->findings ?? [];
+        $findings[] = [
+            'id' => 'find_'.Str::random(8),
+            'title' => $validated['title'],
+            'severity' => $validated['severity'],
+            'document_name' => $validated['document_name'] ?: 'Dokumen Referensi',
+            'document_link' => $validated['document_link'] ?? null,
+            'note' => $validated['note'] ?? null,
+            'created_at' => now()->format('d M Y H:i'),
+        ];
+
+        $session->update(['findings' => $findings]);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json(['success' => true, 'message' => 'Temuan berhasil dicatat.', 'findings' => $findings]);
+        }
+
+        return redirect()->route('client.portal.show', ['token' => $token, 'session_id' => $session->id])
+            ->with('success', 'Temuan kendala & dokumen berhasil ditambahkan!');
+    }
+
+    /**
+     * Tambah To-Do / Kendala pada Sesi
+     */
+    public function storeSessionTodo(Request $request, $token, ClientActivitySession $session)
+    {
+        $project = Project::where('share_token', $token)->firstOrFail();
+        abort_if($session->project_id !== $project->id, 404);
+
+        $validated = $request->validate([
+            'task' => ['required', 'string', 'max:255'],
+            'status' => ['nullable', 'string', 'in:pending,in_progress,completed'],
+        ]);
+
+        $todos = $session->todos ?? [];
+        $todos[] = [
+            'id' => 'todo_'.Str::random(8),
+            'task' => $validated['task'],
+            'status' => $validated['status'] ?? 'pending',
+            'completed_at' => ($validated['status'] ?? 'pending') === 'completed' ? now()->format('d M Y H:i') : null,
+            'completed_by' => ($validated['status'] ?? 'pending') === 'completed' ? (Auth::user()?->name ?? ($project->client_name ?? 'Klien')) : null,
+        ];
+
+        $session->update(['todos' => $todos]);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json(['success' => true, 'message' => 'To-do kendala berhasil ditambahkan.', 'todos' => $todos]);
+        }
+
+        return redirect()->route('client.portal.show', ['token' => $token, 'session_id' => $session->id])
+            ->with('success', 'To-do kendala baru berhasil ditambahkan!');
+    }
+
+    /**
+     * Toggle / Update Status To-Do
+     */
+    public function toggleSessionTodo(Request $request, $token, ClientActivitySession $session, $todoId)
+    {
+        $project = Project::where('share_token', $token)->firstOrFail();
+        abort_if($session->project_id !== $project->id, 404);
+
+        $todos = $session->todos ?? [];
+        $targetStatus = $request->input('status');
+        $userName = Auth::user()?->name ?? ($project->client_name ?? 'Klien');
+
+        $updated = false;
+        foreach ($todos as &$todo) {
+            if ($todo['id'] === $todoId) {
+                if ($targetStatus) {
+                    $todo['status'] = $targetStatus;
+                } else {
+                    $todo['status'] = match ($todo['status']) {
+                        'pending' => 'in_progress',
+                        'in_progress' => 'completed',
+                        'completed' => 'pending',
+                        default => 'completed',
+                    };
+                }
+
+                if ($todo['status'] === 'completed') {
+                    $todo['completed_at'] = now()->format('d M Y H:i');
+                    $todo['completed_by'] = $userName;
+                } else {
+                    $todo['completed_at'] = null;
+                    $todo['completed_by'] = null;
+                }
+                $updated = true;
+                break;
+            }
+        }
+        unset($todo);
+
+        if ($updated) {
+            $session->update(['todos' => $todos]);
+        }
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json(['success' => true, 'message' => 'Status to-do berhasil diperbarui.', 'todos' => $todos]);
+        }
+
+        return redirect()->route('client.portal.show', ['token' => $token, 'session_id' => $session->id])
+            ->with('success', 'Status kendala / to-do berhasil diperbarui!');
+    }
+
+    /**
+     * Tambah Rencana Tindak Lanjut (Phased Plan)
+     */
+    public function storeSessionActionPlan(Request $request, $token, ClientActivitySession $session)
+    {
+        $project = Project::where('share_token', $token)->firstOrFail();
+        abort_if($session->project_id !== $project->id, 404);
+
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'target_phase' => ['nullable', 'string', 'max:100'],
+            'description' => ['nullable', 'string', 'max:1000'],
+            'status' => ['nullable', 'string', 'in:planned,in_progress,completed'],
+        ]);
+
+        $plans = $session->action_plans ?? [];
+        $nextStep = count($plans) + 1;
+
+        $plans[] = [
+            'id' => 'plan_'.Str::random(8),
+            'step_number' => $nextStep,
+            'title' => $validated['title'],
+            'target_phase' => $validated['target_phase'] ?: ('Tahap '.$nextStep),
+            'description' => $validated['description'] ?? null,
+            'status' => $validated['status'] ?? 'planned',
+        ];
+
+        $session->update(['action_plans' => $plans]);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json(['success' => true, 'message' => 'Rencana tindak lanjut berhasil ditambahkan.', 'action_plans' => $plans]);
+        }
+
+        return redirect()->route('client.portal.show', ['token' => $token, 'session_id' => $session->id])
+            ->with('success', 'Rencana tindak lanjut berhasil ditambahkan!');
+    }
+
+    /**
+     * Update Status Rencana Tindak Lanjut
+     */
+    public function updateSessionActionPlanStatus(Request $request, $token, ClientActivitySession $session, $planId)
+    {
+        $project = Project::where('share_token', $token)->firstOrFail();
+        abort_if($session->project_id !== $project->id, 404);
+
+        $status = $request->validate([
+            'status' => ['required', 'string', 'in:planned,in_progress,completed'],
+        ])['status'];
+
+        $plans = $session->action_plans ?? [];
+        foreach ($plans as &$plan) {
+            if ($plan['id'] === $planId) {
+                $plan['status'] = $status;
+                break;
+            }
+        }
+        unset($plan);
+
+        $session->update(['action_plans' => $plans]);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json(['success' => true, 'message' => 'Status rencana tindak lanjut diperbarui.', 'action_plans' => $plans]);
+        }
+
+        return redirect()->route('client.portal.show', ['token' => $token, 'session_id' => $session->id])
+            ->with('success', 'Status tahapan tindak lanjut diperbarui!');
+    }
+
+    /**
+     * Minta Persetujuan (Embed Approval Request)
+     */
+    public function storeSessionApprovalRequest(Request $request, $token, ClientActivitySession $session)
+    {
+        $project = Project::where('share_token', $token)->firstOrFail();
+        abort_if($session->project_id !== $project->id, 404);
+
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'description' => ['required', 'string', 'max:1500'],
+        ]);
+
+        $approvals = $session->approval_requests ?? [];
+        $approvals[] = [
+            'id' => 'appr_'.Str::random(8),
+            'title' => $validated['title'],
+            'description' => $validated['description'],
+            'requested_by' => Auth::user()?->name ?? 'Tim Yoimo',
+            'status' => 'pending',
+            'client_feedback' => null,
+            'responded_at' => null,
+            'responded_by' => null,
+        ];
+
+        $session->update(['approval_requests' => $approvals]);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json(['success' => true, 'message' => 'Permintaan persetujuan berhasil dibuat.', 'approval_requests' => $approvals]);
+        }
+
+        return redirect()->route('client.portal.show', ['token' => $token, 'session_id' => $session->id])
+            ->with('success', 'Permintaan persetujuan customer berhasil disematkan!');
+    }
+
+    /**
+     * Respon Persetujuan oleh Klien (ACC atau Minta Penyesuaian)
+     */
+    public function respondSessionApproval(Request $request, $token, ClientActivitySession $session, $approvalId)
+    {
+        $project = Project::where('share_token', $token)->firstOrFail();
+        abort_if($session->project_id !== $project->id, 404);
+
+        $validated = $request->validate([
+            'status' => ['required', 'string', 'in:approved,revision'],
+            'client_name' => ['nullable', 'string', 'max:100'],
+            'client_feedback' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $clientName = Auth::user()?->name ?? ($validated['client_name'] ?: ($project->client_name ?? 'Klien'));
+        $approvals = $session->approval_requests ?? [];
+        $targetTitle = 'Persetujuan';
+
+        foreach ($approvals as &$appr) {
+            if ($appr['id'] === $approvalId) {
+                $appr['status'] = $validated['status'];
+                $appr['client_feedback'] = $validated['client_feedback'] ?? null;
+                $appr['responded_at'] = now()->format('d M Y H:i');
+                $appr['responded_by'] = $clientName;
+                $targetTitle = $appr['title'];
+                break;
+            }
+        }
+        unset($appr);
+
+        $session->update(['approval_requests' => $approvals]);
+
+        $msg = $validated['status'] === 'approved'
+            ? "Berhasil! {$targetTitle} telah Anda SETUJUI (ACC). Tim kami akan segera menindaklanjuti."
+            : "Catatan penyesuaian untuk {$targetTitle} telah dikirim ke tim manajemen.";
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json(['success' => true, 'message' => $msg, 'approval_requests' => $approvals]);
+        }
+
+        return redirect()->route('client.portal.show', ['token' => $token, 'session_id' => $session->id])
+            ->with('success', $msg);
+    }
+
+    /**
+     * Tugaskan Sesuatu ke Klien
+     */
+    public function storeSessionClientTask(Request $request, $token, ClientActivitySession $session)
+    {
+        $project = Project::where('share_token', $token)->firstOrFail();
+        abort_if($session->project_id !== $project->id, 404);
+
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'instruction' => ['required', 'string', 'max:1500'],
+            'action_link' => ['nullable', 'string', 'max:1000'],
+            'link_label' => ['nullable', 'string', 'max:100'],
+            'deadline' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $tasks = $session->client_tasks ?? [];
+        $tasks[] = [
+            'id' => 'ctask_'.Str::random(8),
+            'title' => $validated['title'],
+            'instruction' => $validated['instruction'],
+            'action_link' => $validated['action_link'] ?? null,
+            'link_label' => $validated['link_label'] ?: 'Buka Tautan / Dokumen',
+            'deadline' => $validated['deadline'] ?? null,
+            'status' => 'pending',
+            'completed_at' => null,
+            'client_note' => null,
+        ];
+
+        $session->update(['client_tasks' => $tasks]);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json(['success' => true, 'message' => 'Tugas untuk klien berhasil dibuat.', 'client_tasks' => $tasks]);
+        }
+
+        return redirect()->route('client.portal.show', ['token' => $token, 'session_id' => $session->id])
+            ->with('success', 'Tugas khusus untuk klien berhasil ditambahkan!');
+    }
+
+    /**
+     * Klien Menyelesaikan Tugas
+     */
+    public function completeSessionClientTask(Request $request, $token, ClientActivitySession $session, $taskId)
+    {
+        $project = Project::where('share_token', $token)->firstOrFail();
+        abort_if($session->project_id !== $project->id, 404);
+
+        $validated = $request->validate([
+            'client_note' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $tasks = $session->client_tasks ?? [];
+        $taskTitle = 'Tugas';
+        foreach ($tasks as &$task) {
+            if ($task['id'] === $taskId) {
+                $task['status'] = 'completed';
+                $task['completed_at'] = now()->format('d M Y H:i');
+                $task['client_note'] = $validated['client_note'] ?? null;
+                $taskTitle = $task['title'];
+                break;
+            }
+        }
+        unset($task);
+
+        $session->update(['client_tasks' => $tasks]);
+
+        $msg = "Terima kasih! {$taskTitle} telah berhasil ditandai selesai.";
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json(['success' => true, 'message' => $msg, 'client_tasks' => $tasks]);
+        }
+
+        return redirect()->route('client.portal.show', ['token' => $token, 'session_id' => $session->id])
+            ->with('success', $msg);
+    }
+
+    /**
+     * Tambah Catatan & Panduan pada Sesi (di luar chat)
+     */
+    public function storeSessionNote(Request $request, $token, ClientActivitySession $session)
+    {
+        $project = Project::where('share_token', $token)->firstOrFail();
+        abort_if($session->project_id !== $project->id, 404);
+
+        $validated = $request->validate([
+            'content' => ['required', 'string', 'max:2000'],
+            'author_name' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $isMgmt = Auth::check();
+        $authorName = $isMgmt ? Auth::user()->name : ($validated['author_name'] ?: ($project->client_name ?? 'Klien'));
+        $role = $isMgmt ? 'management' : 'client';
+
+        $notes = $session->client_notes ?? [];
+        $notes[] = [
+            'id' => 'note_'.Str::random(8),
+            'author_name' => $authorName,
+            'role' => $role,
+            'content' => $validated['content'],
+            'created_at' => now()->format('d M Y H:i'),
+        ];
+
+        $session->update(['client_notes' => $notes]);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json(['success' => true, 'message' => 'Catatan berhasil ditambahkan.', 'client_notes' => $notes]);
+        }
+
+        return redirect()->route('client.portal.show', ['token' => $token, 'session_id' => $session->id])
+            ->with('success', 'Catatan & panduan berhasil ditambahkan ke sesi ini!');
     }
 }
