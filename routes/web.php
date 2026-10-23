@@ -97,17 +97,37 @@ Route::post('/shared/project/{token}/assets/{asset}/toggle-approval', [ClientPor
 
 // Client Activity Sessions & Collaboration Action Hub (Outside Chat)
 Route::post('/shared/project/{token}/sessions', [ClientPortalController::class, 'storeSession'])->name('client.portal.sessions.store');
-Route::patch('/shared/project/{token}/sessions/{session}', [ClientPortalController::class, 'updateSessionStatus'])->name('client.portal.sessions.update-status');
+Route::match(['put', 'patch'], '/shared/project/{token}/sessions/{session}', [ClientPortalController::class, 'updateSession'])->name('client.portal.sessions.update');
+Route::delete('/shared/project/{token}/sessions/{session}', [ClientPortalController::class, 'deleteSession'])->name('client.portal.sessions.delete');
+Route::patch('/shared/project/{token}/sessions/{session}/status', [ClientPortalController::class, 'updateSessionStatus'])->name('client.portal.sessions.update-status');
+
 Route::post('/shared/project/{token}/sessions/{session}/findings', [ClientPortalController::class, 'storeSessionFinding'])->name('client.portal.sessions.findings.store');
+Route::match(['put', 'patch'], '/shared/project/{token}/sessions/{session}/findings/{findingId}', [ClientPortalController::class, 'updateSessionFinding'])->name('client.portal.sessions.findings.update');
+Route::delete('/shared/project/{token}/sessions/{session}/findings/{findingId}', [ClientPortalController::class, 'deleteSessionFinding'])->name('client.portal.sessions.findings.delete');
+
 Route::post('/shared/project/{token}/sessions/{session}/todos', [ClientPortalController::class, 'storeSessionTodo'])->name('client.portal.sessions.todos.store');
+Route::match(['put', 'patch'], '/shared/project/{token}/sessions/{session}/todos/{todoId}', [ClientPortalController::class, 'updateSessionTodo'])->name('client.portal.sessions.todos.update');
+Route::delete('/shared/project/{token}/sessions/{session}/todos/{todoId}', [ClientPortalController::class, 'deleteSessionTodo'])->name('client.portal.sessions.todos.delete');
 Route::post('/shared/project/{token}/sessions/{session}/todos/{todoId}/toggle', [ClientPortalController::class, 'toggleSessionTodo'])->name('client.portal.sessions.todos.toggle');
+
 Route::post('/shared/project/{token}/sessions/{session}/action-plans', [ClientPortalController::class, 'storeSessionActionPlan'])->name('client.portal.sessions.action-plans.store');
+Route::match(['put', 'patch'], '/shared/project/{token}/sessions/{session}/action-plans/{planId}', [ClientPortalController::class, 'updateSessionActionPlan'])->name('client.portal.sessions.action-plans.update');
+Route::delete('/shared/project/{token}/sessions/{session}/action-plans/{planId}', [ClientPortalController::class, 'deleteSessionActionPlan'])->name('client.portal.sessions.action-plans.delete');
 Route::post('/shared/project/{token}/sessions/{session}/action-plans/{planId}/status', [ClientPortalController::class, 'updateSessionActionPlanStatus'])->name('client.portal.sessions.action-plans.update-status');
+
 Route::post('/shared/project/{token}/sessions/{session}/approvals', [ClientPortalController::class, 'storeSessionApprovalRequest'])->name('client.portal.sessions.approvals.store');
+Route::match(['put', 'patch'], '/shared/project/{token}/sessions/{session}/approvals/{approvalId}', [ClientPortalController::class, 'updateSessionApprovalRequest'])->name('client.portal.sessions.approvals.update');
+Route::delete('/shared/project/{token}/sessions/{session}/approvals/{approvalId}', [ClientPortalController::class, 'deleteSessionApprovalRequest'])->name('client.portal.sessions.approvals.delete');
 Route::post('/shared/project/{token}/sessions/{session}/approvals/{approvalId}/respond', [ClientPortalController::class, 'respondSessionApproval'])->name('client.portal.sessions.approvals.respond');
+
 Route::post('/shared/project/{token}/sessions/{session}/client-tasks', [ClientPortalController::class, 'storeSessionClientTask'])->name('client.portal.sessions.client-tasks.store');
+Route::match(['put', 'patch'], '/shared/project/{token}/sessions/{session}/client-tasks/{taskId}', [ClientPortalController::class, 'updateSessionClientTask'])->name('client.portal.sessions.client-tasks.update');
+Route::delete('/shared/project/{token}/sessions/{session}/client-tasks/{taskId}', [ClientPortalController::class, 'deleteSessionClientTask'])->name('client.portal.sessions.client-tasks.delete');
 Route::post('/shared/project/{token}/sessions/{session}/client-tasks/{taskId}/complete', [ClientPortalController::class, 'completeSessionClientTask'])->name('client.portal.sessions.client-tasks.complete');
+
 Route::post('/shared/project/{token}/sessions/{session}/notes', [ClientPortalController::class, 'storeSessionNote'])->name('client.portal.sessions.notes.store');
+Route::match(['put', 'patch'], '/shared/project/{token}/sessions/{session}/notes/{noteId}', [ClientPortalController::class, 'updateSessionNote'])->name('client.portal.sessions.notes.update');
+Route::delete('/shared/project/{token}/sessions/{session}/notes/{noteId}', [ClientPortalController::class, 'deleteSessionNote'])->name('client.portal.sessions.notes.delete');
 
 // 1. Superadmin Area
 Route::middleware(['auth', 'verified', 'role:superadmin'])

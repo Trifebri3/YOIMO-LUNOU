@@ -1141,4 +1141,399 @@ ATURAN OUTPUT:
         return redirect()->route('client.portal.show', ['token' => $token, 'session_id' => $session->id])
             ->with('success', 'Catatan & panduan berhasil ditambahkan ke sesi ini!');
     }
+
+    /**
+     * Edit / Update Sesi Aktivitas
+     */
+    public function updateSession(Request $request, $token, ClientActivitySession $session)
+    {
+        $project = Project::where('share_token', $token)->firstOrFail();
+        abort_if($session->project_id !== $project->id, 404);
+
+        $validated = $request->validate([
+            'session_title' => ['required', 'string', 'max:255'],
+            'activity_type' => ['required', 'string', 'max:100'],
+            'session_date' => ['nullable', 'date'],
+            'status' => ['nullable', 'string', 'in:active,completed,archived'],
+            'summary' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $session->update($validated);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json(['success' => true, 'message' => 'Sesi aktivitas berhasil diperbarui.', 'session' => $session]);
+        }
+
+        return redirect()->route('client.portal.show', ['token' => $token, 'session_id' => $session->id])
+            ->with('success', 'Sesi aktivitas berhasil diperbarui!');
+    }
+
+    /**
+     * Hapus Sesi Aktivitas
+     */
+    public function deleteSession(Request $request, $token, ClientActivitySession $session)
+    {
+        $project = Project::where('share_token', $token)->firstOrFail();
+        abort_if($session->project_id !== $project->id, 404);
+
+        $title = $session->session_title;
+        $session->delete();
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json(['success' => true, 'message' => "Sesi '{$title}' berhasil dihapus."]);
+        }
+
+        return redirect()->route('client.portal.show', ['token' => $token])
+            ->with('success', "Sesi '{$title}' telah berhasil dihapus!");
+    }
+
+    /**
+     * Update Temuan & Dokumen
+     */
+    public function updateSessionFinding(Request $request, $token, ClientActivitySession $session, $findingId)
+    {
+        $project = Project::where('share_token', $token)->firstOrFail();
+        abort_if($session->project_id !== $project->id, 404);
+
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'severity' => ['required', 'string', 'in:rendah,sedang,tinggi,kritis'],
+            'document_name' => ['nullable', 'string', 'max:255'],
+            'document_link' => ['nullable', 'string', 'max:1000'],
+            'note' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $findings = $session->findings ?? [];
+        foreach ($findings as &$f) {
+            if ($f['id'] === $findingId) {
+                $f['title'] = $validated['title'];
+                $f['severity'] = $validated['severity'];
+                $f['document_name'] = $validated['document_name'] ?: 'Dokumen Referensi';
+                $f['document_link'] = $validated['document_link'] ?? null;
+                $f['note'] = $validated['note'] ?? null;
+                break;
+            }
+        }
+        unset($f);
+
+        $session->update(['findings' => $findings]);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json(['success' => true, 'message' => 'Temuan berhasil diperbarui.', 'findings' => $findings]);
+        }
+
+        return redirect()->route('client.portal.show', ['token' => $token, 'session_id' => $session->id])
+            ->with('success', 'Temuan kendala berhasil diperbarui!');
+    }
+
+    /**
+     * Hapus Temuan & Dokumen
+     */
+    public function deleteSessionFinding(Request $request, $token, ClientActivitySession $session, $findingId)
+    {
+        $project = Project::where('share_token', $token)->firstOrFail();
+        abort_if($session->project_id !== $project->id, 404);
+
+        $findings = collect($session->findings ?? [])->reject(fn ($item) => $item['id'] === $findingId)->values()->all();
+        $session->update(['findings' => $findings]);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json(['success' => true, 'message' => 'Temuan berhasil dihapus.', 'findings' => $findings]);
+        }
+
+        return redirect()->route('client.portal.show', ['token' => $token, 'session_id' => $session->id])
+            ->with('success', 'Temuan kendala berhasil dihapus!');
+    }
+
+    /**
+     * Update To-Do Kendala
+     */
+    public function updateSessionTodo(Request $request, $token, ClientActivitySession $session, $todoId)
+    {
+        $project = Project::where('share_token', $token)->firstOrFail();
+        abort_if($session->project_id !== $project->id, 404);
+
+        $validated = $request->validate([
+            'task' => ['required', 'string', 'max:255'],
+            'status' => ['required', 'string', 'in:pending,in_progress,completed'],
+        ]);
+
+        $todos = $session->todos ?? [];
+        foreach ($todos as &$todo) {
+            if ($todo['id'] === $todoId) {
+                $todo['task'] = $validated['task'];
+                $todo['status'] = $validated['status'];
+                if ($validated['status'] === 'completed' && empty($todo['completed_at'])) {
+                    $todo['completed_at'] = now()->format('d M Y H:i');
+                    $todo['completed_by'] = Auth::user()?->name ?? ($project->client_name ?? 'Klien');
+                } elseif ($validated['status'] !== 'completed') {
+                    $todo['completed_at'] = null;
+                    $todo['completed_by'] = null;
+                }
+                break;
+            }
+        }
+        unset($todo);
+
+        $session->update(['todos' => $todos]);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json(['success' => true, 'message' => 'To-do berhasil diperbarui.', 'todos' => $todos]);
+        }
+
+        return redirect()->route('client.portal.show', ['token' => $token, 'session_id' => $session->id])
+            ->with('success', 'To-do kendala berhasil diperbarui!');
+    }
+
+    /**
+     * Hapus To-Do Kendala
+     */
+    public function deleteSessionTodo(Request $request, $token, ClientActivitySession $session, $todoId)
+    {
+        $project = Project::where('share_token', $token)->firstOrFail();
+        abort_if($session->project_id !== $project->id, 404);
+
+        $todos = collect($session->todos ?? [])->reject(fn ($item) => $item['id'] === $todoId)->values()->all();
+        $session->update(['todos' => $todos]);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json(['success' => true, 'message' => 'To-do berhasil dihapus.', 'todos' => $todos]);
+        }
+
+        return redirect()->route('client.portal.show', ['token' => $token, 'session_id' => $session->id])
+            ->with('success', 'To-do kendala berhasil dihapus!');
+    }
+
+    /**
+     * Update Rencana Tindak Lanjut (Plan Tahapan)
+     */
+    public function updateSessionActionPlan(Request $request, $token, ClientActivitySession $session, $planId)
+    {
+        $project = Project::where('share_token', $token)->firstOrFail();
+        abort_if($session->project_id !== $project->id, 404);
+
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'target_phase' => ['nullable', 'string', 'max:100'],
+            'description' => ['nullable', 'string', 'max:1000'],
+            'status' => ['required', 'string', 'in:planned,in_progress,completed'],
+        ]);
+
+        $plans = $session->action_plans ?? [];
+        foreach ($plans as &$plan) {
+            if ($plan['id'] === $planId) {
+                $plan['title'] = $validated['title'];
+                $plan['target_phase'] = $validated['target_phase'] ?: $plan['target_phase'];
+                $plan['description'] = $validated['description'] ?? null;
+                $plan['status'] = $validated['status'];
+                break;
+            }
+        }
+        unset($plan);
+
+        $session->update(['action_plans' => $plans]);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json(['success' => true, 'message' => 'Tahapan berhasil diperbarui.', 'action_plans' => $plans]);
+        }
+
+        return redirect()->route('client.portal.show', ['token' => $token, 'session_id' => $session->id])
+            ->with('success', 'Tahapan rencana tindak lanjut berhasil diperbarui!');
+    }
+
+    /**
+     * Hapus Rencana Tindak Lanjut
+     */
+    public function deleteSessionActionPlan(Request $request, $token, ClientActivitySession $session, $planId)
+    {
+        $project = Project::where('share_token', $token)->firstOrFail();
+        abort_if($session->project_id !== $project->id, 404);
+
+        $plans = collect($session->action_plans ?? [])->reject(fn ($item) => $item['id'] === $planId)->values()->all();
+        $session->update(['action_plans' => $plans]);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json(['success' => true, 'message' => 'Tahapan berhasil dihapus.', 'action_plans' => $plans]);
+        }
+
+        return redirect()->route('client.portal.show', ['token' => $token, 'session_id' => $session->id])
+            ->with('success', 'Tahapan rencana berhasil dihapus!');
+    }
+
+    /**
+     * Update Permintaan Persetujuan (ACC)
+     */
+    public function updateSessionApprovalRequest(Request $request, $token, ClientActivitySession $session, $approvalId)
+    {
+        $project = Project::where('share_token', $token)->firstOrFail();
+        abort_if($session->project_id !== $project->id, 404);
+
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'description' => ['required', 'string', 'max:1500'],
+            'status' => ['nullable', 'string', 'in:pending,approved,revision'],
+        ]);
+
+        $approvals = $session->approval_requests ?? [];
+        foreach ($approvals as &$appr) {
+            if ($appr['id'] === $approvalId) {
+                $appr['title'] = $validated['title'];
+                $appr['description'] = $validated['description'];
+                if (isset($validated['status'])) {
+                    $appr['status'] = $validated['status'];
+                    if ($validated['status'] === 'pending') {
+                        $appr['responded_at'] = null;
+                        $appr['responded_by'] = null;
+                        $appr['client_feedback'] = null;
+                    }
+                }
+                break;
+            }
+        }
+        unset($appr);
+
+        $session->update(['approval_requests' => $approvals]);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json(['success' => true, 'message' => 'Persetujuan berhasil diperbarui.', 'approval_requests' => $approvals]);
+        }
+
+        return redirect()->route('client.portal.show', ['token' => $token, 'session_id' => $session->id])
+            ->with('success', 'Permintaan persetujuan berhasil diperbarui!');
+    }
+
+    /**
+     * Hapus Permintaan Persetujuan
+     */
+    public function deleteSessionApprovalRequest(Request $request, $token, ClientActivitySession $session, $approvalId)
+    {
+        $project = Project::where('share_token', $token)->firstOrFail();
+        abort_if($session->project_id !== $project->id, 404);
+
+        $approvals = collect($session->approval_requests ?? [])->reject(fn ($item) => $item['id'] === $approvalId)->values()->all();
+        $session->update(['approval_requests' => $approvals]);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json(['success' => true, 'message' => 'Persetujuan berhasil dihapus.', 'approval_requests' => $approvals]);
+        }
+
+        return redirect()->route('client.portal.show', ['token' => $token, 'session_id' => $session->id])
+            ->with('success', 'Permintaan persetujuan berhasil dihapus!');
+    }
+
+    /**
+     * Update Tugas Khusus Klien
+     */
+    public function updateSessionClientTask(Request $request, $token, ClientActivitySession $session, $taskId)
+    {
+        $project = Project::where('share_token', $token)->firstOrFail();
+        abort_if($session->project_id !== $project->id, 404);
+
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'instruction' => ['required', 'string', 'max:1500'],
+            'action_link' => ['nullable', 'string', 'max:1000'],
+            'link_label' => ['nullable', 'string', 'max:100'],
+            'deadline' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', 'string', 'in:pending,completed'],
+        ]);
+
+        $tasks = $session->client_tasks ?? [];
+        foreach ($tasks as &$task) {
+            if ($task['id'] === $taskId) {
+                $task['title'] = $validated['title'];
+                $task['instruction'] = $validated['instruction'];
+                $task['action_link'] = $validated['action_link'] ?? null;
+                $task['link_label'] = $validated['link_label'] ?: 'Buka Tautan / Dokumen';
+                $task['deadline'] = $validated['deadline'] ?? null;
+                if (isset($validated['status'])) {
+                    $task['status'] = $validated['status'];
+                    if ($validated['status'] === 'pending') {
+                        $task['completed_at'] = null;
+                        $task['client_note'] = null;
+                    }
+                }
+                break;
+            }
+        }
+        unset($task);
+
+        $session->update(['client_tasks' => $tasks]);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json(['success' => true, 'message' => 'Tugas klien berhasil diperbarui.', 'client_tasks' => $tasks]);
+        }
+
+        return redirect()->route('client.portal.show', ['token' => $token, 'session_id' => $session->id])
+            ->with('success', 'Tugas klien berhasil diperbarui!');
+    }
+
+    /**
+     * Hapus Tugas Khusus Klien
+     */
+    public function deleteSessionClientTask(Request $request, $token, ClientActivitySession $session, $taskId)
+    {
+        $project = Project::where('share_token', $token)->firstOrFail();
+        abort_if($session->project_id !== $project->id, 404);
+
+        $tasks = collect($session->client_tasks ?? [])->reject(fn ($item) => $item['id'] === $taskId)->values()->all();
+        $session->update(['client_tasks' => $tasks]);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json(['success' => true, 'message' => 'Tugas berhasil dihapus.', 'client_tasks' => $tasks]);
+        }
+
+        return redirect()->route('client.portal.show', ['token' => $token, 'session_id' => $session->id])
+            ->with('success', 'Tugas klien berhasil dihapus!');
+    }
+
+    /**
+     * Update Catatan & Panduan Sesi
+     */
+    public function updateSessionNote(Request $request, $token, ClientActivitySession $session, $noteId)
+    {
+        $project = Project::where('share_token', $token)->firstOrFail();
+        abort_if($session->project_id !== $project->id, 404);
+
+        $validated = $request->validate([
+            'content' => ['required', 'string', 'max:2000'],
+        ]);
+
+        $notes = $session->client_notes ?? [];
+        foreach ($notes as &$note) {
+            if ($note['id'] === $noteId) {
+                $note['content'] = $validated['content'];
+                break;
+            }
+        }
+        unset($note);
+
+        $session->update(['client_notes' => $notes]);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json(['success' => true, 'message' => 'Catatan berhasil diperbarui.', 'client_notes' => $notes]);
+        }
+
+        return redirect()->route('client.portal.show', ['token' => $token, 'session_id' => $session->id])
+            ->with('success', 'Catatan berhasil diperbarui!');
+    }
+
+    /**
+     * Hapus Catatan & Panduan Sesi
+     */
+    public function deleteSessionNote(Request $request, $token, ClientActivitySession $session, $noteId)
+    {
+        $project = Project::where('share_token', $token)->firstOrFail();
+        abort_if($session->project_id !== $project->id, 404);
+
+        $notes = collect($session->client_notes ?? [])->reject(fn ($item) => $item['id'] === $noteId)->values()->all();
+        $session->update(['client_notes' => $notes]);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json(['success' => true, 'message' => 'Catatan berhasil dihapus.', 'client_notes' => $notes]);
+        }
+
+        return redirect()->route('client.portal.show', ['token' => $token, 'session_id' => $session->id])
+            ->with('success', 'Catatan berhasil dihapus!');
+    }
 }

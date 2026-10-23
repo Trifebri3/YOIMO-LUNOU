@@ -227,3 +227,192 @@ test('client can complete assigned task and post session note', function () {
         ->and($session->client_notes[0]['content'])->toBe('Tolong prioritaskan bagian struk kasir dulu ya sebelum lanjut.')
         ->and($session->client_notes[0]['author_name'])->toBe('Ibu Rina (Client)');
 });
+
+test('user can update and delete session items (full CRUD)', function () {
+    $session = ClientActivitySession::create([
+        'project_id' => $this->project->id,
+        'session_title' => 'Sesi CRUD Test',
+        'activity_type' => 'Pengujian Sistem / UAT',
+        'findings' => [
+            ['id' => 'f1', 'title' => 'Finding 1', 'severity' => 'sedang', 'document_name' => '', 'document_link' => '', 'note' => ''],
+        ],
+        'todos' => [
+            ['id' => 't1', 'task' => 'Todo 1', 'status' => 'pending'],
+        ],
+        'action_plans' => [
+            ['id' => 'p1', 'title' => 'Plan 1', 'target_phase' => 'Tahap 1', 'description' => '', 'status' => 'planned'],
+        ],
+        'approval_requests' => [
+            ['id' => 'a1', 'title' => 'Appr 1', 'description' => 'Desc 1', 'status' => 'pending'],
+        ],
+        'client_tasks' => [
+            ['id' => 'c1', 'title' => 'Client Task 1', 'instruction' => 'Inst 1', 'action_link' => '', 'link_label' => '', 'deadline' => '', 'status' => 'pending'],
+        ],
+        'client_notes' => [
+            ['id' => 'n1', 'author_name' => 'Author', 'role' => 'client', 'content' => 'Note 1', 'created_at' => '2026-10-23'],
+        ],
+    ]);
+
+    // 1. Update & Delete Finding
+    $this->put(route('client.portal.sessions.findings.update', [
+        'token' => $this->project->share_token,
+        'session' => $session->id,
+        'findingId' => 'f1',
+    ]), [
+        'title' => 'Finding 1 Updated',
+        'severity' => 'kritis',
+        'document_name' => 'Doc Updated',
+        'document_link' => 'https://example.com/updated',
+        'note' => 'Catatan updated',
+    ])->assertRedirect();
+
+    $session->refresh();
+    expect($session->findings[0]['title'])->toBe('Finding 1 Updated')
+        ->and($session->findings[0]['severity'])->toBe('kritis');
+
+    $this->delete(route('client.portal.sessions.findings.delete', [
+        'token' => $this->project->share_token,
+        'session' => $session->id,
+        'findingId' => 'f1',
+    ]))->assertRedirect();
+    $session->refresh();
+    expect($session->findings)->toBeEmpty();
+
+    // 2. Update & Delete Todo
+    $this->put(route('client.portal.sessions.todos.update', [
+        'token' => $this->project->share_token,
+        'session' => $session->id,
+        'todoId' => 't1',
+    ]), [
+        'task' => 'Todo 1 Updated',
+        'status' => 'completed',
+    ])->assertRedirect();
+
+    $session->refresh();
+    expect($session->todos[0]['task'])->toBe('Todo 1 Updated')
+        ->and($session->todos[0]['status'])->toBe('completed');
+
+    $this->delete(route('client.portal.sessions.todos.delete', [
+        'token' => $this->project->share_token,
+        'session' => $session->id,
+        'todoId' => 't1',
+    ]))->assertRedirect();
+    $session->refresh();
+    expect($session->todos)->toBeEmpty();
+
+    // 3. Update & Delete Action Plan
+    $this->put(route('client.portal.sessions.action-plans.update', [
+        'token' => $this->project->share_token,
+        'session' => $session->id,
+        'planId' => 'p1',
+    ]), [
+        'title' => 'Plan 1 Updated',
+        'target_phase' => 'Tahap 2',
+        'description' => 'Deskripsi updated',
+        'status' => 'in_progress',
+    ])->assertRedirect();
+
+    $session->refresh();
+    expect($session->action_plans[0]['title'])->toBe('Plan 1 Updated')
+        ->and($session->action_plans[0]['status'])->toBe('in_progress');
+
+    $this->delete(route('client.portal.sessions.action-plans.delete', [
+        'token' => $this->project->share_token,
+        'session' => $session->id,
+        'planId' => 'p1',
+    ]))->assertRedirect();
+    $session->refresh();
+    expect($session->action_plans)->toBeEmpty();
+
+    // 4. Update & Delete Approval Request
+    $this->put(route('client.portal.sessions.approvals.update', [
+        'token' => $this->project->share_token,
+        'session' => $session->id,
+        'approvalId' => 'a1',
+    ]), [
+        'title' => 'Appr 1 Updated',
+        'description' => 'Desc 1 Updated',
+        'status' => 'pending',
+    ])->assertRedirect();
+
+    $session->refresh();
+    expect($session->approval_requests[0]['title'])->toBe('Appr 1 Updated');
+
+    $this->delete(route('client.portal.sessions.approvals.delete', [
+        'token' => $this->project->share_token,
+        'session' => $session->id,
+        'approvalId' => 'a1',
+    ]))->assertRedirect();
+    $session->refresh();
+    expect($session->approval_requests)->toBeEmpty();
+
+    // 5. Update & Delete Client Task
+    $this->put(route('client.portal.sessions.client-tasks.update', [
+        'token' => $this->project->share_token,
+        'session' => $session->id,
+        'taskId' => 'c1',
+    ]), [
+        'title' => 'Client Task 1 Updated',
+        'instruction' => 'Inst 1 Updated',
+        'action_link' => 'https://example.com',
+        'link_label' => 'Buka',
+        'deadline' => 'Besok',
+        'status' => 'completed',
+    ])->assertRedirect();
+
+    $session->refresh();
+    expect($session->client_tasks[0]['title'])->toBe('Client Task 1 Updated')
+        ->and($session->client_tasks[0]['status'])->toBe('completed');
+
+    $this->delete(route('client.portal.sessions.client-tasks.delete', [
+        'token' => $this->project->share_token,
+        'session' => $session->id,
+        'taskId' => 'c1',
+    ]))->assertRedirect();
+    $session->refresh();
+    expect($session->client_tasks)->toBeEmpty();
+
+    // 6. Update & Delete Note
+    $this->put(route('client.portal.sessions.notes.update', [
+        'token' => $this->project->share_token,
+        'session' => $session->id,
+        'noteId' => 'n1',
+    ]), [
+        'content' => 'Note 1 Updated',
+    ])->assertRedirect();
+
+    $session->refresh();
+    expect($session->client_notes[0]['content'])->toBe('Note 1 Updated');
+
+    $this->delete(route('client.portal.sessions.notes.delete', [
+        'token' => $this->project->share_token,
+        'session' => $session->id,
+        'noteId' => 'n1',
+    ]))->assertRedirect();
+    $session->refresh();
+    expect($session->client_notes)->toBeEmpty();
+
+    // 7. Update & Delete Session itself
+    $this->put(route('client.portal.sessions.update', [
+        'token' => $this->project->share_token,
+        'session' => $session->id,
+    ]), [
+        'session_title' => 'Sesi Renamed',
+        'activity_type' => 'Review Fitur & UI/UX',
+        'session_date' => '2026-10-25',
+        'status' => 'completed',
+        'summary' => 'Summary updated',
+    ])->assertRedirect();
+
+    $session->refresh();
+    expect($session->session_title)->toBe('Sesi Renamed')
+        ->and($session->activity_type)->toBe('Review Fitur & UI/UX')
+        ->and($session->status)->toBe('completed');
+
+    $this->delete(route('client.portal.sessions.delete', [
+        'token' => $this->project->share_token,
+        'session' => $session->id,
+    ]))->assertRedirect();
+
+    expect(ClientActivitySession::find($session->id))->toBeNull();
+});
