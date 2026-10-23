@@ -112,3 +112,62 @@ test('manager can restore UAT or Completed project back to active', function () 
     expect($this->uatProject->status)->toBe('Active');
     expect($this->uatProject->is_archived)->toBeFalse();
 });
+
+test('company workspace dashboard defaults to active projects only and shows folder tabs and counts', function () {
+    $response = $this->actingAs($this->manager)->get(route('management.company.workspace', $this->company->id));
+
+    $response->assertStatus(200);
+    $response->assertViewHas('projects', function ($projects) {
+        return $projects->contains($this->activeProject)
+            && ! $projects->contains($this->uatProject)
+            && ! $projects->contains($this->completedProject);
+    });
+    $response->assertSee('Masih Berjalan');
+    $response->assertSee('Arsip UAT');
+    $response->assertSee('Arsip Selesai');
+    $response->assertSee('Semua Proyek');
+});
+
+test('company workspace dashboard can filter to UAT archive folder', function () {
+    $response = $this->actingAs($this->manager)->get(route('management.company.workspace', [
+        'company' => $this->company->id,
+        'folder' => 'uat',
+    ]));
+
+    $response->assertStatus(200);
+    $response->assertViewHas('projects', function ($projects) {
+        return $projects->contains($this->uatProject)
+            && ! $projects->contains($this->activeProject)
+            && ! $projects->contains($this->completedProject);
+    });
+    $response->assertSee('Folder Arsip UAT');
+});
+
+test('company workspace dashboard can filter to completed archive folder', function () {
+    $response = $this->actingAs($this->manager)->get(route('management.company.workspace', [
+        'company' => $this->company->id,
+        'folder' => 'completed',
+    ]));
+
+    $response->assertStatus(200);
+    $response->assertViewHas('projects', function ($projects) {
+        return $projects->contains($this->completedProject)
+            && ! $projects->contains($this->activeProject)
+            && ! $projects->contains($this->uatProject);
+    });
+    $response->assertSee('Folder Arsip Selesai');
+});
+
+test('company workspace dashboard can filter to all projects folder', function () {
+    $response = $this->actingAs($this->manager)->get(route('management.company.workspace', [
+        'company' => $this->company->id,
+        'folder' => 'all',
+    ]));
+
+    $response->assertStatus(200);
+    $response->assertViewHas('projects', function ($projects) {
+        return $projects->contains($this->activeProject)
+            && $projects->contains($this->uatProject)
+            && $projects->contains($this->completedProject);
+    });
+});

@@ -51,16 +51,25 @@
 
     <!-- 2. Ringkasan Metrik Mini (3 Cards Horizontal) -->
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
-        <!-- Proyek Aktif -->
-        <div class="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm flex items-center gap-4">
-            <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+        <!-- Proyek Masih Berjalan -->
+        <a href="{{ route('management.company.workspace', ['company' => $company->id, 'folder' => 'active']) }}" 
+           class="bg-white hover:bg-slate-50/80 border {{ $currentFolder === 'active' ? 'border-indigo-400 ring-2 ring-indigo-500/20 shadow-md' : 'border-slate-100 shadow-sm' }} rounded-3xl p-6 transition-all flex items-center justify-between group">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                </div>
+                <div>
+                    <span class="text-[10px] font-black text-slate-400 uppercase tracking-wider block">PROYEK MASIH BERJALAN</span>
+                    <div class="flex items-baseline gap-2 mt-0.5">
+                        <span class="text-2xl font-black text-slate-900">{{ $activeProjectsCount }}</span>
+                        <span class="text-[11px] font-semibold text-slate-400">/ {{ $allProjectsCount }} total</span>
+                    </div>
+                </div>
             </div>
-            <div>
-                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">PROYEK AKTIF</span>
-                <div class="text-2xl font-black text-slate-900 mt-0.5">{{ $projects->count() }}</div>
+            <div class="text-right hidden sm:block">
+                <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700">Aktif</span>
             </div>
-        </div>
+        </a>
 
         <!-- Anggota Workspace -->
         <div class="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm flex items-center gap-4">
@@ -68,19 +77,31 @@
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
             </div>
             <div>
-                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">ANGGOTA WORKSPACE</span>
+                <span class="text-[10px] font-black text-slate-400 uppercase tracking-wider block">ANGGOTA WORKSPACE</span>
                 <div class="text-2xl font-black text-slate-900 mt-0.5">{{ $teamMembers->count() }}</div>
             </div>
         </div>
 
-        <!-- Undangan Tertunda -->
+        <!-- Status Arsip (UAT & Selesai) -->
         <div class="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm flex items-center gap-4">
-            <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+            <div class="w-12 h-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"></path></svg>
             </div>
             <div>
-                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">UNDANGAN TERTUNDA</span>
-                <div class="text-2xl font-black text-slate-900 mt-0.5">0</div>
+                <span class="text-[10px] font-black text-slate-400 uppercase tracking-wider block">STATUS ARSIP</span>
+                <div class="flex items-center gap-3 mt-1 text-xs font-black">
+                    <a href="{{ route('management.company.workspace', ['company' => $company->id, 'folder' => 'uat']) }}" 
+                       class="text-purple-600 hover:underline flex items-center gap-1">
+                        <span>UAT:</span>
+                        <span class="px-1.5 py-0.5 bg-purple-50 rounded text-[11px]">{{ $uatProjectsCount }}</span>
+                    </a>
+                    <span class="text-slate-300">•</span>
+                    <a href="{{ route('management.company.workspace', ['company' => $company->id, 'folder' => 'completed']) }}" 
+                       class="text-emerald-600 hover:underline flex items-center gap-1">
+                        <span>Selesai:</span>
+                        <span class="px-1.5 py-0.5 bg-emerald-50 rounded text-[11px]">{{ $completedProjectsCount }}</span>
+                    </a>
+                </div>
             </div>
         </div>
     </div>
@@ -90,10 +111,89 @@
         
         <!-- Bagian Kiri: Grid Portofolio Proyek (8 Kolom) -->
         <div class="xl:col-span-8 space-y-6">
-            <div>
-                <h2 class="text-base font-black text-slate-900 tracking-tight">Portofolio Proyek</h2>
-                <p class="text-xs text-slate-400">{{ $company->company_name }}</p>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-base font-black text-slate-900 tracking-tight flex items-center gap-2">
+                        <span>Portofolio Proyek</span>
+                        <span class="px-2.5 py-0.5 rounded-xl text-[10px] font-black uppercase tracking-wider {{ $currentFolder === 'uat' ? 'bg-purple-100 text-purple-700' : ($currentFolder === 'completed' ? 'bg-emerald-100 text-emerald-700' : ($currentFolder === 'all' ? 'bg-slate-800 text-white' : 'bg-indigo-100 text-indigo-700')) }}">
+                            {{ $currentFolder === 'uat' ? '📂 Arsip UAT' : ($currentFolder === 'completed' ? '📁 Arsip Selesai' : ($currentFolder === 'all' ? '📁 Semua Proyek' : '📁 Masih Berjalan')) }}
+                        </span>
+                    </h2>
+                    <p class="text-xs text-slate-400 mt-0.5">{{ $company->company_name }} &bull; Menampilkan {{ $projects->count() }} proyek</p>
+                </div>
+                
+                <a href="{{ route('management.projects.create', ['company_id' => $company->id]) }}" 
+                   class="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black rounded-2xl shadow-sm transition-all self-start sm:self-auto">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
+                    <span>+ Buat Proyek</span>
+                </a>
             </div>
+
+            <!-- Folder Tabs Navigasi Proyek (Arsip & Status) -->
+            <div class="flex flex-wrap items-center gap-2 bg-slate-100/80 p-1.5 rounded-2xl border border-slate-200/80">
+                <!-- Folder Masih Berjalan -->
+                <a href="{{ route('management.company.workspace', ['company' => $company->id, 'folder' => 'active']) }}" 
+                   class="px-4 py-2 text-xs font-black rounded-xl transition-all flex items-center gap-2 {{ $currentFolder === 'active' ? 'bg-white text-indigo-700 shadow-sm ring-1 ring-slate-200' : 'text-slate-600 hover:text-slate-900 hover:bg-white/60 font-bold' }}">
+                    <svg class="w-4 h-4 {{ $currentFolder === 'active' ? 'text-indigo-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path></svg>
+                    <span>📁 Masih Berjalan</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-black {{ $currentFolder === 'active' ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-200 text-slate-600' }}">
+                        {{ $activeProjectsCount }}
+                    </span>
+                </a>
+
+                <!-- Folder Arsip UAT -->
+                <a href="{{ route('management.company.workspace', ['company' => $company->id, 'folder' => 'uat']) }}" 
+                   class="px-4 py-2 text-xs font-black rounded-xl transition-all flex items-center gap-2 {{ $currentFolder === 'uat' ? 'bg-white text-purple-700 shadow-sm ring-1 ring-purple-200' : 'text-slate-600 hover:text-slate-900 hover:bg-white/60 font-bold' }}">
+                    <svg class="w-4 h-4 {{ $currentFolder === 'uat' ? 'text-purple-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"></path></svg>
+                    <span>📂 Arsip UAT</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-black {{ $currentFolder === 'uat' ? 'bg-purple-100 text-purple-700' : 'bg-slate-200 text-slate-600' }}">
+                        {{ $uatProjectsCount }}
+                    </span>
+                </a>
+
+                <!-- Folder Arsip Selesai -->
+                <a href="{{ route('management.company.workspace', ['company' => $company->id, 'folder' => 'completed']) }}" 
+                   class="px-4 py-2 text-xs font-black rounded-xl transition-all flex items-center gap-2 {{ $currentFolder === 'completed' ? 'bg-white text-emerald-700 shadow-sm ring-1 ring-emerald-200' : 'text-slate-600 hover:text-slate-900 hover:bg-white/60 font-bold' }}">
+                    <svg class="w-4 h-4 {{ $currentFolder === 'completed' ? 'text-emerald-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <span>📁 Arsip Selesai</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-black {{ $currentFolder === 'completed' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600' }}">
+                        {{ $completedProjectsCount }}
+                    </span>
+                </a>
+
+                <!-- Folder Semua Proyek -->
+                <a href="{{ route('management.company.workspace', ['company' => $company->id, 'folder' => 'all']) }}" 
+                   class="px-4 py-2 text-xs font-black rounded-xl transition-all flex items-center gap-2 {{ $currentFolder === 'all' ? 'bg-white text-slate-900 shadow-sm ring-1 ring-slate-200' : 'text-slate-600 hover:text-slate-900 hover:bg-white/60 font-bold' }}">
+                    <span>Semua Proyek</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-black {{ $currentFolder === 'all' ? 'bg-slate-900 text-white' : 'bg-slate-200 text-slate-600' }}">
+                        {{ $allProjectsCount }}
+                    </span>
+                </a>
+            </div>
+
+            <!-- Folder Banner Info Contextual -->
+            @if($currentFolder === 'uat')
+                <div class="p-3.5 bg-purple-50/70 border border-purple-200/70 rounded-2xl flex items-center gap-3 text-xs text-purple-800">
+                    <span class="text-base">📂</span>
+                    <div>
+                        <span class="font-black">Folder Arsip UAT:</span> Menampilkan proyek yang sedang dalam tahap pengujian penerimaan pengguna (UAT) sebelum serah terima final.
+                    </div>
+                </div>
+            @elseif($currentFolder === 'completed')
+                <div class="p-3.5 bg-emerald-50/70 border border-emerald-200/70 rounded-2xl flex items-center gap-3 text-xs text-emerald-800">
+                    <span class="text-base">📁</span>
+                    <div>
+                        <span class="font-black">Folder Arsip Selesai:</span> Menampilkan proyek yang telah rampung dan diselesaikan.
+                    </div>
+                </div>
+            @elseif($currentFolder === 'all')
+                <div class="p-3.5 bg-slate-100 border border-slate-200 rounded-2xl flex items-center gap-3 text-xs text-slate-700">
+                    <span class="text-base">📋</span>
+                    <div>
+                        <span class="font-black">Folder Semua Proyek:</span> Menampilkan seluruh riwayat proyek (aktif, UAT, maupun selesai) di workspace {{ $company->company_name }}.
+                    </div>
+                </div>
+            @endif
 
             <!-- Proyek Card Grid -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -101,7 +201,13 @@
                     <div class="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between space-y-6">
                         <div class="space-y-3">
                             <div class="flex items-center justify-between">
-                                <span class="px-2.5 py-1 bg-slate-100 text-slate-700 rounded-lg text-[10px] font-black uppercase tracking-wider">
+                                <span class="px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider
+                                    @if($proj->status === 'Completed') bg-emerald-100 text-emerald-800
+                                    @elseif($proj->status === 'UAT') bg-purple-100 text-purple-800
+                                    @elseif($proj->status === 'In Progress') bg-blue-100 text-blue-800
+                                    @elseif($proj->status === 'Planning') bg-amber-100 text-amber-800
+                                    @else bg-slate-100 text-slate-700
+                                    @endif">
                                     {{ $proj->status }}
                                 </span>
                                 <div class="flex items-center gap-2">
@@ -149,14 +255,28 @@
                     </div>
                 @empty
                     <div class="md:col-span-2 border border-dashed border-slate-200 rounded-3xl p-12 text-center bg-white">
-                        <div class="w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-3">
-                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                        <div class="w-12 h-12 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-3">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path></svg>
                         </div>
-                        <h3 class="text-sm font-bold text-slate-800">Belum Ada Proyek di Workspace Ini</h3>
-                        <p class="text-xs text-slate-400 mt-1 mb-4">Mulai rancang proyek baru secara mandiri atau dengan bantuan AI generator.</p>
-                        <a href="{{ route('management.projects.create', ['company_id' => $company->id]) }}" class="px-5 py-2.5 bg-emerald-600 text-white text-xs font-bold rounded-xl shadow-md">
-                            Buat Proyek Pertama
-                        </a>
+                        @if($currentFolder === 'uat')
+                            <h3 class="text-sm font-bold text-slate-800">Tidak Ada Proyek di Folder Arsip UAT</h3>
+                            <p class="text-xs text-slate-400 mt-1 mb-4">Proyek dengan status UAT akan otomatis masuk dan tersimpan rapi di folder ini.</p>
+                        @elseif($currentFolder === 'completed')
+                            <h3 class="text-sm font-bold text-slate-800">Tidak Ada Proyek di Folder Arsip Selesai</h3>
+                            <p class="text-xs text-slate-400 mt-1 mb-4">Proyek yang telah rampung dan diselesaikan akan otomatis diarsipkan ke folder ini.</p>
+                        @elseif($currentFolder === 'active')
+                            <h3 class="text-sm font-bold text-slate-800">Tidak Ada Proyek Masih Berjalan</h3>
+                            <p class="text-xs text-slate-400 mt-1 mb-4">Semua proyek sedang dalam fase UAT, selesai, atau belum ada proyek aktif yang dibuat.</p>
+                            <a href="{{ route('management.projects.create', ['company_id' => $company->id]) }}" class="inline-block px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-md transition-all">
+                                Buat Proyek Baru
+                            </a>
+                        @else
+                            <h3 class="text-sm font-bold text-slate-800">Belum Ada Proyek di Workspace Ini</h3>
+                            <p class="text-xs text-slate-400 mt-1 mb-4">Mulai rancang proyek baru secara mandiri atau dengan bantuan AI generator.</p>
+                            <a href="{{ route('management.projects.create', ['company_id' => $company->id]) }}" class="inline-block px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-md transition-all">
+                                Buat Proyek Pertama
+                            </a>
+                        @endif
                     </div>
                 @endforelse
             </div>

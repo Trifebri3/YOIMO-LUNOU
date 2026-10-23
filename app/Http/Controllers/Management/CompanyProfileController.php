@@ -116,12 +116,25 @@ class CompanyProfileController extends Controller
         }
     }
 
-    public function workspace(CompanyProfile $company): View
+    public function workspace(Request $request, CompanyProfile $company): View
     {
         $this->authorizeAccess($company);
 
         // Ambil semua proyek yang terkait dengan company ini
-        $projects = Project::where('company_profile_id', $company->id)->latest()->get();
+        $allProjects = Project::where('company_profile_id', $company->id)->latest()->get();
+
+        $activeProjectsCount = $allProjects->reject(fn ($p) => in_array($p->status, ['UAT', 'Completed']) || $p->is_archived)->count();
+        $uatProjectsCount = $allProjects->filter(fn ($p) => $p->status === 'UAT')->count();
+        $completedProjectsCount = $allProjects->filter(fn ($p) => $p->status === 'Completed')->count();
+        $allProjectsCount = $allProjects->count();
+
+        $currentFolder = $request->query('folder', 'active');
+        $projects = match ($currentFolder) {
+            'uat' => $allProjects->filter(fn ($p) => $p->status === 'UAT'),
+            'completed' => $allProjects->filter(fn ($p) => $p->status === 'Completed'),
+            'all' => $allProjects,
+            default => $allProjects->reject(fn ($p) => in_array($p->status, ['UAT', 'Completed']) || $p->is_archived),
+        };
 
         // Ambil list semua member tim internal yang ter-embed di company ini (pivot, legacy, manager)
         $teamMembers = $company->allMembers();
@@ -136,7 +149,7 @@ class CompanyProfileController extends Controller
 
         // Ambil ID semua anggota tim yang berpartisipasi dalam proyek company ini
         $employeeIds = [];
-        foreach ($projects as $pj) {
+        foreach ($allProjects as $pj) {
             $matrix = $pj->team_matrix ?? [];
             foreach ($matrix as $row) {
                 if (isset($row['user_id'])) {
@@ -171,7 +184,7 @@ class CompanyProfileController extends Controller
         }
 
         // Hitung resiko Burnout berdasarkan beban kerja dan beban mental
-        $companyTasks = ProjectTask::whereIn('project_id', $projects->pluck('id'))->get();
+        $companyTasks = ProjectTask::whereIn('project_id', $allProjects->pluck('id'))->get();
         $overdueTasks = $companyTasks->where('status', '!=', 'Completed')
             ->whereNotNull('due_date')
             ->filter(fn ($t) => $t->due_date->isPast())
@@ -187,6 +200,12 @@ class CompanyProfileController extends Controller
         return view('management.company.workspace', compact(
             'company',
             'projects',
+            'allProjects',
+            'activeProjectsCount',
+            'uatProjectsCount',
+            'completedProjectsCount',
+            'allProjectsCount',
+            'currentFolder',
             'teamMembers',
             'availableUsers',
             'avgEnergy',
