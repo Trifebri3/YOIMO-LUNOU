@@ -15,6 +15,15 @@ use App\Http\Controllers\Management\ProjectController as ManagementProjectContro
 use App\Http\Controllers\Management\RoadmapController as ManagementRoadmapController;
 use App\Http\Controllers\Management\TaskController as ManagementTaskController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PrivateArea\AgendaController as PrivateAgendaController;
+use App\Http\Controllers\PrivateArea\EmailCenterController as PrivateEmailCenterController;
+use App\Http\Controllers\PrivateArea\FinanceController as PrivateFinanceController;
+use App\Http\Controllers\PrivateArea\NoteController as PrivateNoteController;
+use App\Http\Controllers\PrivateArea\OverviewController as PrivateOverviewController;
+use App\Http\Controllers\PrivateArea\ReminderController as PrivateReminderController;
+use App\Http\Controllers\PrivateArea\SettingsController as PrivateSettingsController;
+use App\Http\Controllers\PrivateArea\TaskController as PrivateTaskController;
+use App\Http\Controllers\PrivateArea\TravelController as PrivateTravelController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicAwardController;
 use App\Http\Controllers\PublicCompanyController;
@@ -295,6 +304,63 @@ Route::middleware(['auth', 'verified', 'role:user,finance,management,superadmin'
         Route::post('/wellbeing/auto-journal', [UserDashboard::class, 'autoJournal'])->name('wellbeing.auto-journal');
         Route::post('/wellbeing/award-points', [UserDashboard::class, 'awardPoints'])->name('wellbeing.award-points');
         Route::post('/wellbeing/generate-logic-quiz', [UserDashboard::class, 'generateLogicQuiz'])->name('wellbeing.generate-logic-quiz');
+    });
+
+// 5. Area Privat (Personal Life Management Workspace)
+Route::middleware(['auth', 'verified'])
+    ->prefix('private')
+    ->name('private.')
+    ->group(function () {
+        // Overview / Personal Dashboard
+        Route::get('/overview', [PrivateOverviewController::class, 'index'])->name('overview');
+
+        // Kalender & Agenda
+        Route::get('/agenda', [PrivateAgendaController::class, 'index'])->name('agenda.index');
+        Route::post('/agenda', [PrivateAgendaController::class, 'store'])->name('agenda.store');
+        Route::get('/agenda/{agenda}', [PrivateAgendaController::class, 'show'])->name('agenda.show');
+        Route::put('/agenda/{agenda}', [PrivateAgendaController::class, 'update'])->name('agenda.update');
+        Route::delete('/agenda/{agenda}', [PrivateAgendaController::class, 'destroy'])->name('agenda.destroy');
+
+        // Actionable Reminders
+        Route::get('/reminders', [PrivateReminderController::class, 'index'])->name('reminders.index');
+        Route::post('/reminders', [PrivateReminderController::class, 'store'])->name('reminders.store');
+        Route::post('/reminders/{reminder}/toggle', [PrivateReminderController::class, 'toggle'])->name('reminders.toggle');
+        Route::post('/reminders/{reminder}/snooze', [PrivateReminderController::class, 'snooze'])->name('reminders.snooze');
+        Route::delete('/reminders/{reminder}', [PrivateReminderController::class, 'destroy'])->name('reminders.destroy');
+
+        // Notes & Meeting Journal
+        Route::get('/notes', [PrivateNoteController::class, 'index'])->name('notes.index');
+        Route::post('/notes', [PrivateNoteController::class, 'store'])->name('notes.store');
+        Route::put('/notes/{note}', [PrivateNoteController::class, 'update'])->name('notes.update');
+        Route::post('/notes/{note}/toggle-pin', [PrivateNoteController::class, 'togglePin'])->name('notes.toggle-pin');
+        Route::delete('/notes/{note}', [PrivateNoteController::class, 'destroy'])->name('notes.destroy');
+
+        // Personal Tasks
+        Route::get('/tasks', [PrivateTaskController::class, 'index'])->name('tasks.index');
+        Route::post('/tasks', [PrivateTaskController::class, 'store'])->name('tasks.store');
+        Route::post('/tasks/{task}/toggle', [PrivateTaskController::class, 'toggle'])->name('tasks.toggle');
+        Route::put('/tasks/{task}', [PrivateTaskController::class, 'update'])->name('tasks.update');
+        Route::delete('/tasks/{task}', [PrivateTaskController::class, 'destroy'])->name('tasks.destroy');
+
+        // Travel Planner
+        Route::get('/travel', [PrivateTravelController::class, 'index'])->name('travel.index');
+        Route::post('/travel', [PrivateTravelController::class, 'store'])->name('travel.store');
+        Route::get('/travel/{trip}', [PrivateTravelController::class, 'show'])->name('travel.show');
+        Route::post('/travel/{trip}/expenses', [PrivateTravelController::class, 'addExpense'])->name('travel.expenses.store');
+        Route::delete('/travel/{trip}', [PrivateTravelController::class, 'destroy'])->name('travel.destroy');
+
+        // Personal Finance Tracker
+        Route::get('/finance', [PrivateFinanceController::class, 'index'])->name('finance.index');
+        Route::post('/finance/expenses', [PrivateFinanceController::class, 'store'])->name('finance.expenses.store');
+        Route::delete('/finance/expenses/{expense}', [PrivateFinanceController::class, 'destroy'])->name('finance.expenses.destroy');
+
+        // Email Center
+        Route::get('/email', [PrivateEmailCenterController::class, 'index'])->name('email.index');
+        Route::post('/email/proposal', [PrivateEmailCenterController::class, 'storeProposal'])->name('email.proposal.store');
+
+        // Pengaturan Privat
+        Route::get('/settings', [PrivateSettingsController::class, 'index'])->name('settings.index');
+        Route::get('/settings/export', [PrivateSettingsController::class, 'exportData'])->name('settings.export');
     });
 
 require __DIR__.'/auth.php';

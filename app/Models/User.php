@@ -146,4 +146,34 @@ class User extends Authenticatable
     {
         return $this->hasMany(ProjectTask::class, 'assigned_to');
     }
+
+    public function personalAgendas()
+    {
+        return $this->hasMany(PersonalAgenda::class, 'user_id');
+    }
+
+    public function personalReminders()
+    {
+        return $this->hasMany(PersonalReminder::class, 'user_id');
+    }
+
+    public function personalNotes()
+    {
+        return $this->hasMany(PersonalNote::class, 'user_id');
+    }
+
+    public function personalTasks()
+    {
+        return $this->hasMany(PersonalTask::class, 'user_id');
+    }
+
+    public function personalTrips()
+    {
+        return $this->hasMany(PersonalTrip::class, 'user_id');
+    }
+
+    public function personalExpenses()
+    {
+        return $this->hasMany(PersonalExpense::class, 'user_id');
+    }
 }
