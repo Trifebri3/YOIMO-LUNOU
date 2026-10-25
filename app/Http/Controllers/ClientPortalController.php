@@ -37,10 +37,19 @@ class ClientPortalController extends Controller
             ->orderBy('due_date')
             ->get();
 
-        // 3. Calculate Progress
+        // 3. Calculate / Determine Progress (Sinkron dengan progres proyek: mode manual atau kalkulasi resmi)
         $totalTasks = count($tasks);
         $completedTasks = $tasks->where('status', 'Completed')->count();
-        $progress = $totalTasks > 0 ? round(($completedTasks / $totalTasks) * 100) : 0;
+        $taskRate = $totalTasks > 0 ? round(($completedTasks / $totalTasks) * 100) : 0;
+
+        if (! $project->is_manual_progress && $totalTasks > 0) {
+            $project->recalculateProgressAndStage();
+            $project->refresh();
+        }
+
+        $progress = $project->progress_percentage !== null
+            ? intval($project->progress_percentage)
+            : $taskRate;
 
         // 4. Get Project Messages & Discussion (Synchronized with Chat Center)
         $messages = ProjectMessage::with(['sender', 'task.project'])
@@ -230,7 +239,7 @@ class ClientPortalController extends Controller
         $selectedSessionId = request()->query('session_id');
         $activeSession = $activitySessions->firstWhere('id', $selectedSessionId) ?? $activitySessions->first();
 
-        return view('client.portal', compact('project', 'roadmaps', 'tasks', 'progress', 'questions', 'messages', 'aiReport', 'assetRequirements', 'totalAssets', 'submittedAssets', 'assetProgress', 'activitySessions', 'activeSession'));
+        return view('client.portal', compact('project', 'roadmaps', 'tasks', 'progress', 'totalTasks', 'completedTasks', 'questions', 'messages', 'aiReport', 'assetRequirements', 'totalAssets', 'submittedAssets', 'assetProgress', 'activitySessions', 'activeSession'));
     }
 
     /**

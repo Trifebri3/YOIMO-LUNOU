@@ -118,6 +118,26 @@
             </div>
         @endif
 
+        @php
+            $projCleanTitle = addslashes($project->name);
+            $projClientName = addslashes($project->company->name ?? 'Klien Mitra');
+            $projShareUrl = route('client.portal.show', $project->share_token);
+            $projCaption = "Senang berbagi perkembangan terbaru proyek {$project->name} bersama {$projClientName}. Proyek saat ini mencapai progres {$progress}% pada tahapan {$project->current_stage}. Simak pembaruan berkala dan transparansi hasil pengerjaan langsung pada portal klien kami:";
+            $projCoverImg = $project->cover_image ? (filter_var($project->cover_image, FILTER_VALIDATE_URL) ? $project->cover_image : asset('storage/' . $project->cover_image)) : asset('icon/11.png');
+
+            $canEditProgress = false;
+            $portalProgressRoute = null;
+            if (auth()->check()) {
+                if (auth()->user()->role === 'admin' || (auth()->user()->company_profile_id && auth()->user()->company_profile_id === $project->company_profile_id)) {
+                    $canEditProgress = true;
+                    $portalProgressRoute = route('management.projects.update-progress', $project->id);
+                } elseif ($project->created_by === auth()->id()) {
+                    $canEditProgress = true;
+                    $portalProgressRoute = route('user.projects.update-progress', $project->id);
+                }
+            }
+        @endphp
+
         <!-- 1. Hero Overview -->
         <section class="bg-white border border-slate-200/60 rounded-3xl p-6 sm:p-8 shadow-sm flex flex-col md:flex-row justify-between gap-6 items-start md:items-center">
             <div class="space-y-2 max-w-2xl">
@@ -131,15 +151,57 @@
                 </p>
             </div>
 
-            <!-- Progress Circle -->
-            <div class="shrink-0 flex items-center gap-4 bg-slate-50 border border-slate-200/60 p-4 rounded-2xl shadow-xs">
-                <div class="w-12 h-12 rounded-full border-4 border-indigo-100 border-t-indigo-650 flex items-center justify-center font-black text-xs text-indigo-755">
-                    {{ $progress }}%
+            <div class="shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                <!-- Progress Circle Card -->
+                <div class="flex items-center gap-3.5 bg-slate-50 border border-slate-200/70 p-3.5 rounded-2xl shadow-xs">
+                    <div class="relative w-12 h-12 flex items-center justify-center shrink-0">
+                        <svg class="w-12 h-12 -rotate-90 transform" viewBox="0 0 44 44">
+                            <circle cx="22" cy="22" r="18" class="text-slate-200" stroke-width="4" stroke="currentColor" fill="transparent" />
+                            <circle cx="22" cy="22" r="18" class="text-indigo-600 transition-all duration-700 ease-out" stroke-width="4" 
+                                    stroke-dasharray="113.1" 
+                                    stroke-dashoffset="{{ 113.1 - (113.1 * (min(100, max(0, $progress)) / 100)) }}" 
+                                    stroke-linecap="round" stroke="currentColor" fill="transparent" />
+                        </svg>
+                        <span class="absolute font-black text-[11px] text-indigo-900">{{ $progress }}%</span>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">RATE PENYELESAIAN</span>
+                            @if($project->is_manual_progress)
+                                <span class="px-1.5 py-0.2 bg-indigo-50 border border-indigo-100 text-indigo-600 rounded text-[8px] font-bold">Manual</span>
+                            @endif
+                        </div>
+                        <span class="text-xs font-bold text-slate-700 block mt-0.5">
+                            @if($project->is_manual_progress)
+                                Progres Proyek
+                            @elseif($totalTasks > 0)
+                                {{ $completedTasks }}/{{ $totalTasks }} Tugas Selesai
+                            @else
+                                Tahap {{ $project->current_stage ?? 'Aktif' }}
+                            @endif
+                        </span>
+                    </div>
+
+                    @if($canEditProgress && $portalProgressRoute)
+                        <button type="button" onclick="openProgressAdjustModal()" 
+                                class="p-2 ml-1 text-slate-400 hover:text-indigo-600 hover:bg-white rounded-xl border border-transparent hover:border-slate-200 transition-all cursor-pointer" 
+                                title="Atur Progres Proyek (Manual / Otomatis)">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                            </svg>
+                        </button>
+                    @endif
                 </div>
-                <div>
-                    <span class="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">RATE PENYELESAIAN</span>
-                    <span class="text-xs font-bold text-slate-700 block mt-0.5">Tugas Selesai</span>
-                </div>
+
+                <!-- LinkedIn Share Button -->
+                <button type="button" 
+                        onclick="openLinkedInShareModal('Proyek: {{ $projCleanTitle }}', 'Klien: {{ $projClientName }} • Progres: {{ $progress }}%', '{{ $projShareUrl }}', `{{ $projCaption }}`, '{{ $projCoverImg }}')"
+                        class="inline-flex items-center justify-center gap-2 px-3.5 py-3 bg-[#0a66c2] hover:bg-[#084e96] text-white rounded-2xl text-xs font-bold shadow-xs hover:shadow transition-all cursor-pointer">
+                    <svg class="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24">
+                        <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/>
+                    </svg>
+                    <span>Bagikan ke LinkedIn</span>
+                </button>
             </div>
         </section>
 
@@ -1960,6 +2022,10 @@
             if (tabTot) tabTot.textContent = metrics.total;
         }
     </script>
+    @include('layouts.partials.linkedin_share_modal')
+    @if(isset($canEditProgress) && $canEditProgress && isset($portalProgressRoute))
+        @include('layouts.partials.project_progress_modal', ['updateProgressRoute' => $portalProgressRoute])
+    @endif
     @include('layouts.partials.pwa_support')
 </body>
 </html>

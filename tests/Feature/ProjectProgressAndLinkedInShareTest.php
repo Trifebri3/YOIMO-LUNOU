@@ -91,3 +91,21 @@ test('public client portal page is viewable with share token and contains open g
     $response->assertSee('og:title', false);
     $response->assertSee('Portal Klien: '.$this->project->name);
 });
+
+test('client portal reflects updated manual and auto project progress percentage', function () {
+    // Initially 0%
+    $response = $this->get(route('client.portal.show', $this->project->share_token));
+    $response->assertStatus(200);
+    $response->assertSee('0%');
+
+    // Set manual progress to 75%
+    $this->project->setManualProgress(75, 'Review');
+    $this->project->refresh();
+
+    // Client portal should now show 75% and Review stage
+    $response = $this->get(route('client.portal.show', $this->project->share_token));
+    $response->assertStatus(200);
+    $response->assertSee('75%');
+    $response->assertSee('Review');
+    $response->assertSee('Bagikan ke LinkedIn');
+});
