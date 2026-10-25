@@ -29,6 +29,7 @@ class Project extends Model
         'budget_spent',
         'is_financial_transparent',
         'progress_percentage',
+        'is_manual_progress',
         'current_stage',
         'is_showcased',
         'problem_statement',
@@ -53,6 +54,7 @@ class Project extends Model
 
     protected $casts = [
         'is_financial_transparent' => 'boolean',
+        'is_manual_progress' => 'boolean',
         'is_showcased' => 'boolean',
         'services_rendered' => 'array',
         'tech_stacks' => 'array',
@@ -73,9 +75,17 @@ class Project extends Model
     protected static function boot()
     {
         parent::boot();
+        static::creating(function ($project) {
+            if (empty($project->share_token)) {
+                $project->share_token = Str::random(32);
+            }
+        });
         static::saving(function ($project) {
             if (empty($project->slug) && ! empty($project->name)) {
                 $project->slug = Str::slug($project->name).'-'.Str::random(5);
+            }
+            if (empty($project->share_token)) {
+                $project->share_token = Str::random(32);
             }
         });
     }
@@ -137,6 +147,10 @@ class Project extends Model
 
     public function recalculateProgressAndStage()
     {
+        if ($this->is_manual_progress) {
+            return;
+        }
+
         $totalTasks = $this->tasks()->count();
         if ($totalTasks === 0) {
             $progress = 0;
@@ -171,5 +185,36 @@ class Project extends Model
             'progress_percentage' => $progress,
             'current_stage' => $stage,
         ]);
+    }
+
+    public function setManualProgress(int $progress, ?string $stage = null): void
+    {
+        $progress = min(100, max(0, $progress));
+        if (! $stage) {
+            if ($progress == 0) {
+                $stage = 'Planning';
+            } elseif ($progress < 70) {
+                $stage = 'Development';
+            } elseif ($progress < 90) {
+                $stage = 'Review';
+            } elseif ($progress < 100) {
+                $stage = 'Revision';
+            } else {
+                $stage = 'Launch';
+            }
+        }
+
+        $this->update([
+            'is_manual_progress' => true,
+            'progress_percentage' => $progress,
+            'current_stage' => $stage,
+        ]);
+    }
+
+    public function resetToAutoProgress(): void
+    {
+        $this->is_manual_progress = false;
+        $this->save();
+        $this->recalculateProgressAndStage();
     }
 }

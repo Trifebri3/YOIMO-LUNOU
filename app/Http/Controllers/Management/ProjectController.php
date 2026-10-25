@@ -251,6 +251,7 @@ class ProjectController extends Controller
             'deadline' => ['nullable', 'date'],
             'budget' => ['nullable', 'numeric'],
             'budget_spent' => ['nullable', 'numeric'],
+            'is_manual_progress' => ['nullable', 'boolean'],
             'progress_percentage' => ['nullable', 'integer', 'min:0', 'max:100'],
             'problem_statement' => ['nullable', 'string'],
             'project_goals' => ['nullable', 'string'],
@@ -284,6 +285,9 @@ class ProjectController extends Controller
         $validated['team_matrix'] = array_values($request->input('team_matrix', []));
 
         $validated['is_archived'] = in_array($validated['status'], ['Completed', 'UAT', 'On Hold']);
+        $isManual = $request->boolean('is_manual_progress');
+        $validated['is_manual_progress'] = $isManual;
+
         if ($validated['status'] === 'Completed') {
             $validated['progress_percentage'] = 100;
             $validated['current_stage'] = 'Launch';
@@ -292,6 +296,10 @@ class ProjectController extends Controller
         }
 
         $project->update($validated);
+
+        if (! $isManual && $validated['status'] !== 'Completed') {
+            $project->recalculateProgressAndStage();
+        }
 
         return redirect()->route('management.projects.show', $project->id)
             ->with('success', 'Project berhasil diperbarui!');
@@ -926,5 +934,46 @@ class ProjectController extends Controller
         );
 
         return back()->with('success', 'Project berhasil diaktifkan kembali dari arsip ke daftar proyek aktif.');
+    }
+
+    /**
+     * Atur persentase progres dan tahapan proyek secara manual atau otomatis
+     */
+    public function updateProgress(Request $request, Project $project): RedirectResponse
+    {
+        $myCompanyIds = CompanyProfile::where('manager_id', Auth::id())->pluck('id');
+        if (Auth::user()->role !== 'superadmin' && $project->created_by !== Auth::id() && ! $myCompanyIds->contains($project->company_profile_id)) {
+            abort(403, 'Akses Ditolak: Anda bukan pemilik atau pengelola proyek ini.');
+        }
+
+        $validated = $request->validate([
+            'mode' => ['required', 'string', 'in:auto,manual'],
+            'progress_percentage' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'current_stage' => ['nullable', 'string', 'in:Planning,Development,Review,Revision,Launch'],
+        ]);
+
+        if ($validated['mode'] === 'auto') {
+            $project->resetToAutoProgress();
+            ProjectActivityLog::record(
+                $project->id,
+                'project',
+                'PROGRESS_AUTO',
+                "Mode kalkulasi progres proyek dikembalikan ke Otomatis (hasil kalkulasi: {$project->progress_percentage}% - {$project->current_stage}) oleh ".Auth::user()->name.'.'
+            );
+            $msg = "Mode kalkulasi progres berhasil dikembalikan ke Otomatis ({$project->progress_percentage}%).";
+        } else {
+            $progress = intval($validated['progress_percentage'] ?? 0);
+            $stage = $validated['current_stage'] ?? null;
+            $project->setManualProgress($progress, $stage);
+            ProjectActivityLog::record(
+                $project->id,
+                'project',
+                'PROGRESS_MANUAL',
+                "Progres proyek diatur manual menjadi {$progress}% (Tahap: {$project->current_stage}) oleh ".Auth::user()->name.'.'
+            );
+            $msg = "Progres proyek berhasil diatur secara manual ke {$progress}% ({$project->current_stage}).";
+        }
+
+        return back()->with('success', $msg);
     }
 }

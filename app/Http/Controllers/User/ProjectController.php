@@ -509,4 +509,40 @@ class ProjectController extends Controller
             ], 500);
         }
     }
+
+    /**
+     * Atur persentase progres dan tahapan proyek secara manual atau otomatis dari ruang kerja proyek
+     */
+    public function updateProgress(Request $request, Project $project): RedirectResponse
+    {
+        $validated = $request->validate([
+            'mode' => ['required', 'string', 'in:auto,manual'],
+            'progress_percentage' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'current_stage' => ['nullable', 'string', 'in:Planning,Development,Review,Revision,Launch'],
+        ]);
+
+        if ($validated['mode'] === 'auto') {
+            $project->resetToAutoProgress();
+            ProjectActivityLog::record(
+                $project->id,
+                'project',
+                'PROGRESS_AUTO',
+                "Mode kalkulasi progres proyek dikembalikan ke Otomatis (hasil kalkulasi: {$project->progress_percentage}% - {$project->current_stage}) oleh ".Auth::user()->name.'.'
+            );
+            $msg = "Mode kalkulasi progres berhasil dikembalikan ke Otomatis ({$project->progress_percentage}%).";
+        } else {
+            $progress = intval($validated['progress_percentage'] ?? 0);
+            $stage = $validated['current_stage'] ?? null;
+            $project->setManualProgress($progress, $stage);
+            ProjectActivityLog::record(
+                $project->id,
+                'project',
+                'PROGRESS_MANUAL',
+                "Progres proyek diatur manual menjadi {$progress}% (Tahap: {$project->current_stage}) oleh ".Auth::user()->name.'.'
+            );
+            $msg = "Progres proyek berhasil diatur secara manual ke {$progress}% ({$project->current_stage}).";
+        }
+
+        return back()->with('success', $msg);
+    }
 }

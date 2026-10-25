@@ -159,6 +159,36 @@
                     <span class="truncate">Log Aktivitas</span>
                 </a>
 
+                <!-- Share LinkedIn Proyek -->
+                @php
+                    $projShareUrl = route('client.portal.show', $project->share_token);
+                    $projCleanTitle = addslashes($project->name);
+                    $projClientName = addslashes($project->client_name ?? 'Klien & Publik');
+                    $projCoverImg = $project->project_cover ? asset('storage/' . $project->project_cover) : asset('images/yoimo-achievement-og.png');
+                    $projDescSummary = $project->short_description ? addslashes(\Illuminate\Support\Str::limit($project->short_description, 160)) : ($project->problem_statement ? addslashes(\Illuminate\Support\Str::limit($project->problem_statement, 160)) : 'Inisiatif proyek kolaboratif di Yoimo Workspace.');
+                    $projCaption = "🚀 Perkembangan Proyek di Yoimo Workspace: \"{$projCleanTitle}\"\n\n"
+                        ."Senang sekali dapat membagikan kemajuan proyek kami!\n\n"
+                        ."📌 Rincian & Capaian Proyek:\n"
+                        ."• Proyek: {$projCleanTitle}\n"
+                        ."• Kategori: ".addslashes($project->category)."\n"
+                        ."• Mitra / Klien: {$projClientName}\n"
+                        ."• Tahapan: {$project->current_stage}\n"
+                        ."• Progres: {$project->progress_percentage}%\n"
+                        ."• Status: {$project->status}\n"
+                        ."\n"
+                        ."💡 Ringkasan: {$projDescSummary}\n\n"
+                        ."Pantau linimasa roadmap, transparansi pengerjaan, dan pencapaian resmi proyek ini secara publik di:\n"
+                        ."{$projShareUrl}\n\n"
+                        ."#YoimoWorkspace #ProjectManagement #Innovation #Collaboration #Productivity #Portfolio #KerjaCerdas";
+                @endphp
+                <button type="button" 
+                        onclick="openLinkedInShareModal('Proyek: {{ $projCleanTitle }}', 'Klien: {{ $projClientName }} • Progres: {{ $project->progress_percentage }}%', '{{ $projShareUrl }}', `{{ $projCaption }}`, '{{ $projCoverImg }}')"
+                        class="flex items-center justify-center gap-1.5 px-3 py-2 bg-[#0a66c2] hover:bg-[#004182] text-white font-bold rounded-xl transition-all shadow-xs cursor-pointer"
+                        title="Bagikan Proyek ke LinkedIn">
+                    <svg class="w-3.5 h-3.5 fill-current shrink-0" viewBox="0 0 24 24"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.32 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.79M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>
+                    <span class="truncate">Share LinkedIn</span>
+                </button>
+
                 <!-- Action Button Row for Status, Edit & Delete -->
                 <div class="flex items-center gap-2 col-span-2 sm:col-span-1 justify-center w-full lg:w-auto">
                     <!-- Ubah Status Dropdown (Quick Status Switcher) -->
@@ -280,9 +310,22 @@
 
     <!-- 2. Progress & Metric Dashboard -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm">
-            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">PROGRESS OVERALL</span>
-            <div class="text-2xl font-black text-indigo-700 mt-1">{{ $project->progress_percentage }}%</div>
+        <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm relative group hover:border-indigo-200 transition-all">
+            <div class="flex items-center justify-between">
+                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">PROGRESS OVERALL</span>
+                <span class="text-[9px] font-black px-2 py-0.5 rounded-md {{ $project->is_manual_progress ? 'bg-amber-100 text-amber-800 border border-amber-200' : 'bg-indigo-50 text-indigo-700 border border-indigo-100' }}">
+                    {{ $project->is_manual_progress ? 'Manual' : 'Otomatis' }}
+                </span>
+            </div>
+            <div class="flex items-baseline justify-between mt-1">
+                <div class="text-2xl font-black text-indigo-700">{{ $project->progress_percentage }}%</div>
+                <button type="button" onclick="openProgressAdjustModal()" 
+                        class="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 hover:underline flex items-center gap-1 cursor-pointer"
+                        title="Atur persentase manual atau kembalikan ke otomatis">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                    <span>Atur Progres</span>
+                </button>
+            </div>
         </div>
         <div class="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm">
             <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">DEADLINE</span>
@@ -758,6 +801,12 @@
                             <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
                             <span>Buka Portal Klien</span>
                         </a>
+                        <button type="button" 
+                                onclick="openLinkedInShareModal('Proyek: {{ $projCleanTitle }}', 'Klien: {{ $projClientName }} • Progres: {{ $project->progress_percentage }}%', '{{ $projShareUrl }}', `{{ $projCaption }}`, '{{ $projCoverImg }}')"
+                                class="px-4 py-2 bg-[#0a66c2] hover:bg-[#004182] text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer shadow-xs">
+                            <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.32 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.79M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>
+                            <span>Share LinkedIn</span>
+                        </button>
                         <form method="POST" action="{{ route('management.projects.share-token', $project->id) }}">
                             @csrf
                             <button type="submit" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-all cursor-pointer">
@@ -834,6 +883,8 @@
         </div>
     </div>
 </div>
+
+@include('layouts.partials.project_progress_modal', ['updateProgressRoute' => route('management.projects.update-progress', $project->id)])
 @endpush
 
 @endsection

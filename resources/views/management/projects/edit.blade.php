@@ -74,21 +74,62 @@
                     <p class="text-[10px] text-slate-400 mt-1 font-semibold">* Proyek UAT akan masuk ke Arsip UAT, dan Selesai masuk ke Arsip Selesai agar daftar proyek aktif tetap rapi.</p>
                 </div>
 
-                <!-- Tahap Timeline (Otomatis) -->
-                <div>
-                    <label class="block text-xs font-bold text-slate-400 uppercase mb-2">Tahap Timeline Saat Ini</label>
-                    <div class="px-4 py-2.5 bg-indigo-50/50 border border-indigo-100 rounded-xl text-xs font-extrabold text-indigo-750">
-                        {{ $project->current_stage }} (Kalkulasi Otomatis via Tugas)
+                <!-- Mode Progres & Persentase Proyek (Manual / Otomatis) -->
+                <div class="col-span-1 md:col-span-2 bg-slate-50 border border-slate-200/80 rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between flex-wrap gap-2">
+                        <label class="text-xs font-black text-slate-850 uppercase tracking-wider flex items-center gap-1.5">
+                            <span>Pengaturan Persentase & Tahapan Proyek</span>
+                        </label>
+                        <label class="inline-flex items-center gap-2 cursor-pointer bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-2xs hover:border-indigo-300 transition-all">
+                            <input type="checkbox" name="is_manual_progress" id="is_manual_progress_checkbox" value="1"
+                                   {{ old('is_manual_progress', $project->is_manual_progress) ? 'checked' : '' }}
+                                   class="w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500 cursor-pointer"
+                                   onchange="toggleManualProgressInputs(this.checked)">
+                            <span class="text-xs font-bold text-slate-700">Atur Manual (Override Otomatis)</span>
+                        </label>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                        <!-- Progress % Input -->
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Progress Proyek (%)</label>
+                            <div class="flex items-center gap-2">
+                                <input type="number" name="progress_percentage" id="edit_progress_percentage" min="0" max="100" 
+                                       value="{{ old('progress_percentage', $project->progress_percentage) }}"
+                                       class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-indigo-900 focus:ring-indigo-500 focus:border-indigo-500 shadow-2xs">
+                                <span class="text-xs font-black text-slate-500">%</span>
+                            </div>
+                            <p id="progress_mode_hint" class="text-[10px] {{ $project->is_manual_progress ? 'text-amber-600 font-bold' : 'text-slate-400' }} mt-1">
+                                {{ $project->is_manual_progress ? '✓ Mode Manual Aktif: Nilai persentase diatur secara spesifik.' : 'Mode Otomatis: Jika tidak dicentang, persentase dihitung otomatis dari tugas tim.' }}
+                            </p>
+                        </div>
+
+                        <!-- Tahap Timeline Dropdown -->
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Tahap Timeline Saat Ini</label>
+                            <select name="current_stage" id="edit_current_stage" class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:ring-indigo-500 focus:border-indigo-500 shadow-2xs">
+                                @foreach(['Planning', 'Development', 'Review', 'Revision', 'Launch'] as $stg)
+                                    <option value="{{ $stg }}" {{ old('current_stage', $project->current_stage) === $stg ? 'selected' : '' }}>
+                                        {{ $stg }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <p class="text-[10px] text-slate-400 mt-1">Fase proyek yang sedang berlangsung.</p>
+                        </div>
                     </div>
                 </div>
 
-                <!-- Progress % (Otomatis) -->
-                <div>
-                    <label class="block text-xs font-bold text-slate-400 uppercase mb-2">Progress Proyek (%)</label>
-                    <div class="px-4 py-2.5 bg-indigo-50/50 border border-indigo-100 rounded-xl text-xs font-extrabold text-indigo-750">
-                        {{ $project->progress_percentage }}% (Kalkulasi Otomatis via Tugas)
-                    </div>
-                </div>
+                <script>
+                    function toggleManualProgressInputs(isManual) {
+                        const hint = document.getElementById('progress_mode_hint');
+                        if (hint) {
+                            hint.textContent = isManual 
+                                ? '✓ Mode Manual Aktif: Nilai yang Anda masukkan akan disimpan langsung tanpa terpengaruh kalkulasi tugas.'
+                                : 'Mode Otomatis: Persentase dan tahapan akan dihitung ulang secara otomatis berdasarkan tugas tim saat disimpan.';
+                            hint.className = isManual ? 'text-[10px] text-amber-600 font-bold mt-1' : 'text-[10px] text-slate-400 mt-1';
+                        }
+                    }
+                </script>
 
                 <div>
                     <label class="block text-xs font-bold text-slate-700 uppercase mb-2">Budget Terpakai (Rp)</label>

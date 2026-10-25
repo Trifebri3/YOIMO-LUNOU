@@ -24,7 +24,7 @@
                 <label class="block text-[11px] font-black uppercase text-slate-400 tracking-wider mb-2">Pratinjau Kartu LinkedIn (Auto Image & Keterangan)</label>
                 <div class="border border-slate-200 rounded-2xl overflow-hidden bg-slate-50 shadow-xs hover:border-blue-300 transition-all">
                     <div class="h-36 bg-slate-900 relative overflow-hidden flex items-center justify-center">
-                        <img src="{{ asset('images/yoimo-achievement-og.png') }}" alt="Preview Banner" class="w-full h-full object-cover">
+                        <img id="liPreviewImg" src="{{ asset('images/yoimo-achievement-og.png') }}" alt="Preview Banner" class="w-full h-full object-cover">
                         <span class="absolute top-2.5 right-2.5 px-2.5 py-0.5 bg-blue-600/90 text-white text-[10px] font-bold rounded-full backdrop-blur-xs">
                             Auto OG Image (1200x630)
                         </span>
@@ -89,17 +89,23 @@
         }, 5000);
     }
 
-    function openLinkedInShareModal(title, subtitle, url, caption) {
+    function openLinkedInShareModal(title, subtitle, url, caption, imageUrl) {
         currentLinkedInShareUrl = url;
         
         const modal = document.getElementById('linkedInShareModal');
         const titleEl = document.getElementById('liPreviewTitle');
         const descEl = document.getElementById('liPreviewDesc');
         const captionEl = document.getElementById('liShareCaptionText');
+        const imgEl = document.getElementById('liPreviewImg');
+        const domainEl = document.getElementById('liPreviewDomain');
         
-        if (titleEl) titleEl.textContent = title || 'Penyelesaian Tugas Terverifikasi';
+        if (domainEl && window.location.host) domainEl.textContent = window.location.host;
+        if (titleEl) titleEl.textContent = title || 'Penyelesaian Proyek Terverifikasi';
         if (descEl) descEl.textContent = (subtitle ? subtitle + ' • ' : '') + 'Terverifikasi secara resmi dalam platform Yoimo Workspace.';
         if (captionEl) captionEl.value = caption;
+        if (imgEl && imageUrl) {
+            imgEl.src = imageUrl;
+        }
         
         if (modal) {
             modal.classList.remove('hidden');

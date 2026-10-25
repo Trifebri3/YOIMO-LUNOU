@@ -221,6 +221,7 @@ Route::middleware(['auth', 'verified', 'role:management,superadmin'])
         // Main Project Resource
         Route::resource('projects', ManagementProjectController::class);
         Route::post('/projects/{project}/update-status', [ManagementProjectController::class, 'updateStatus'])->name('projects.update-status');
+        Route::post('/projects/{project}/update-progress', [ManagementProjectController::class, 'updateProgress'])->name('projects.update-progress');
         Route::post('/projects/{project}/toggle-archive', [ManagementProjectController::class, 'toggleArchive'])->name('projects.toggle-archive');
         Route::post('/projects/{project}/complete-and-archive', [ManagementProjectController::class, 'completeAndArchive'])->name('projects.complete-and-archive');
         Route::post('/projects/{project}/reopen', [ManagementProjectController::class, 'reopenProject'])->name('projects.reopen');
@@ -279,6 +280,7 @@ Route::middleware(['auth', 'verified', 'role:user,finance,management,superadmin'
 
         // Workspace Proyek & Aksi Tugas Lengkap
         Route::get('/projects/{project}', [UserProjectController::class, 'show'])->name('projects.show');
+        Route::post('/projects/{project}/update-progress', [UserProjectController::class, 'updateProgress'])->name('projects.update-progress');
         Route::post('/projects/{project}/discuss-ai', [UserProjectController::class, 'discussProjectAI'])->name('projects.discuss-ai');
         Route::post('/projects/{project}/tasks/{task}/claim', [UserProjectController::class, 'claimTask'])->name('projects.tasks.claim');
         Route::post('/projects/{project}/tasks/{task}/start', [UserProjectController::class, 'startTask'])->name('projects.tasks.start');
