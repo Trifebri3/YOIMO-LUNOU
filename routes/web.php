@@ -28,6 +28,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicAwardController;
 use App\Http\Controllers\PublicCompanyController;
 use App\Http\Controllers\PublicPortfolioController;
+use App\Http\Controllers\PublicProjectShowcaseController;
 use App\Http\Controllers\PublicTaskController;
 use App\Http\Controllers\Superadmin\AISettingsController;
 use App\Http\Controllers\Superadmin\CompanyProfileController as SuperadminCompanyController;
@@ -79,6 +80,9 @@ Route::get('/award/share/{token}', [PublicAwardController::class, 'show'])->name
 
 // Public Task Completion Share Link
 Route::get('/task/share/{id}', [PublicTaskController::class, 'show'])->name('public.task.show');
+
+// Public Project Showcase Share Link (Aman, Read-Only, Ringkasan Masalah & Solusi untuk LinkedIn / Publik)
+Route::get('/showcase/project/{token}', [PublicProjectShowcaseController::class, 'show'])->name('public.project.showcase');
 
 // Session Heartbeat & CSRF Keep-Alive (Prevents session expiry & eliminates 419 Page Expired in PWA)
 Route::get('/ping', function () {

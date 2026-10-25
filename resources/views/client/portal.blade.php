@@ -121,8 +121,8 @@
         @php
             $projCleanTitle = addslashes($project->name);
             $projClientName = addslashes($project->company->name ?? 'Klien Mitra');
-            $projShareUrl = route('client.portal.show', $project->share_token);
-            $projCaption = "Senang berbagi perkembangan terbaru proyek {$project->name} bersama {$projClientName}. Proyek saat ini mencapai progres {$progress}% pada tahapan {$project->current_stage}. Simak pembaruan berkala dan transparansi hasil pengerjaan langsung pada portal klien kami:";
+            $projShareUrl = route('public.project.showcase', $project->share_token);
+            $projCaption = "Senang berbagi ringkasan studi kasus proyek {$project->name}. Simak ikhtisar tantangan masalah dan pendekatan solusi yang dikembangkan pada tautan publik berikut:\n{$projShareUrl}";
             $projCoverImg = $project->cover_image ? (filter_var($project->cover_image, FILTER_VALIDATE_URL) ? $project->cover_image : asset('storage/' . $project->cover_image)) : asset('icon/11.png');
 
             $canEditProgress = false;

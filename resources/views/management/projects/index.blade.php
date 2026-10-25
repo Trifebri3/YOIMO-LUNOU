@@ -204,22 +204,20 @@
 
                                     <!-- Share LinkedIn -->
                                     @php
-                                        $rowShareUrl = route('client.portal.show', $p->share_token);
+                                        $rowShareUrl = route('public.project.showcase', $p->share_token);
                                         $rowCleanTitle = addslashes($p->name);
                                         $rowClientName = addslashes($p->client_name ?? 'Klien & Publik');
-                                        $rowCoverImg = $p->project_cover ? asset('storage/' . $p->project_cover) : asset('images/yoimo-achievement-og.png');
-                                        $rowCaption = "🚀 Perkembangan Proyek di Yoimo Workspace: \"{$rowCleanTitle}\"\n\n"
-                                            ."Senang sekali dapat membagikan kemajuan proyek kami!\n\n"
-                                            ."📌 Rincian & Capaian Proyek:\n"
+                                        $rowCoverImg = $p->project_cover ? asset('storage/' . $p->project_cover) : asset('icon/11.png');
+                                        $rowCaption = "🚀 Perkembangan Proyek: \"{$rowCleanTitle}\"\n\n"
+                                            ."Senang sekali dapat membagikan ringkasan studi kasus dan solusi proyek kami!\n\n"
+                                            ."📌 Ringkasan Proyek:\n"
                                             ."• Proyek: {$rowCleanTitle}\n"
                                             ."• Kategori: ".addslashes($p->category)."\n"
-                                            ."• Mitra / Klien: {$rowClientName}\n"
                                             ."• Tahapan: {$p->current_stage}\n"
-                                            ."• Progres: {$p->progress_percentage}%\n"
-                                            ."• Status: {$p->status}\n\n"
-                                            ."Pantau linimasa roadmap dan transparansi proyek ini di:\n"
+                                            ."• Progres: {$p->progress_percentage}%\n\n"
+                                            ."Simak ringkasan lengkap studi kasus & pendekatan solusi proyek ini di tautan publik aman berikut:\n"
                                             ."{$rowShareUrl}\n\n"
-                                            ."#YoimoWorkspace #ProjectManagement #Innovation #Productivity #Portfolio";
+                                            ."#YoimoWorkspace #ProjectShowcase #CaseStudy #Innovation #TechSolution";
                                     @endphp
                                     <button type="button" 
                                             onclick="openLinkedInShareModal('Proyek: {{ $rowCleanTitle }}', 'Klien: {{ $rowClientName }} • Progres: {{ $p->progress_percentage }}%', '{{ $rowShareUrl }}', `{{ $rowCaption }}`, '{{ $rowCoverImg }}')"

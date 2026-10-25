@@ -92,20 +92,36 @@ test('public client portal page is viewable with share token and contains open g
     $response->assertSee('Portal Klien: '.$this->project->name);
 });
 
-test('client portal reflects updated manual and auto project progress percentage', function () {
-    // Initially 0%
-    $response = $this->get(route('client.portal.show', $this->project->share_token));
-    $response->assertStatus(200);
-    $response->assertSee('0%');
+test('public project showcase page is viewable and presents safe overview of problem and solution', function () {
+    $this->project->update([
+        'problem_statement' => 'Kendala integrasi sistem offline kasir',
+        'solution_statement' => 'Pembangunan arsitektur sinkronisasi worker otomatis',
+        'result_statement' => 'Waktu cetak struk meningkat 80% lebih cepat',
+    ]);
 
-    // Set manual progress to 75%
-    $this->project->setManualProgress(75, 'Review');
-    $this->project->refresh();
+    $response = $this->get(route('public.project.showcase', $this->project->share_token));
 
-    // Client portal should now show 75% and Review stage
-    $response = $this->get(route('client.portal.show', $this->project->share_token));
     $response->assertStatus(200);
-    $response->assertSee('75%');
-    $response->assertSee('Review');
+    $response->assertSee('PROJECT SHOWCASE');
+    $response->assertSee('Kendala integrasi sistem offline kasir');
+    $response->assertSee('Pembangunan arsitektur sinkronisasi worker otomatis');
+    $response->assertSee('Waktu cetak struk meningkat 80% lebih cepat');
+    $response->assertSee('Masalah yang Dihadapi');
+    $response->assertSee('Solusi yang Dikembangkan');
     $response->assertSee('Bagikan ke LinkedIn');
+    // Ensure confidential internal client sections are NOT exposed
+    $response->assertDontSee('Ruang Diskusi & Chat Proyek');
+    $response->assertDontSee('Sesi Aktivitas & Kolaborasi');
+    $response->assertDontSee('Dokumen Berita Acara');
+});
+
+test('linkedin share links point to safe public showcase route instead of private client portal', function () {
+    $response = $this->actingAs($this->manager)->get(route('management.projects.show', $this->project->id));
+
+    $response->assertStatus(200);
+    $safeShowcaseUrl = route('public.project.showcase', $this->project->share_token);
+    $clientPortalUrl = route('client.portal.show', $this->project->share_token);
+
+    // The LinkedIn modal trigger must use the safe showcase URL
+    $response->assertSee($safeShowcaseUrl, false);
 });

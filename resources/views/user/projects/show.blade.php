@@ -21,25 +21,23 @@
 
 @section('content')
 @php
-    $projShareUrl = route('client.portal.show', $project->share_token);
+    $projShareUrl = route('public.project.showcase', $project->share_token);
     $projCleanTitle = addslashes($project->name);
     $projClientName = addslashes($project->client_name ?? 'Klien & Publik');
-    $projCoverImg = $project->project_cover ? asset('storage/' . $project->project_cover) : asset('images/yoimo-achievement-og.png');
+    $projCoverImg = $project->project_cover ? asset('storage/' . $project->project_cover) : asset('icon/11.png');
     $projDescSummary = $project->short_description ? addslashes(\Illuminate\Support\Str::limit($project->short_description, 160)) : ($project->problem_statement ? addslashes(\Illuminate\Support\Str::limit($project->problem_statement, 160)) : 'Inisiatif proyek kolaboratif di Yoimo Workspace.');
-    $projCaption = "🚀 Perkembangan Proyek di Yoimo Workspace: \"{$projCleanTitle}\"\n\n"
-        ."Senang sekali dapat membagikan kemajuan proyek kami!\n\n"
-        ."📌 Rincian & Capaian Proyek:\n"
+    $projCaption = "🚀 Perkembangan Proyek: \"{$projCleanTitle}\"\n\n"
+        ."Senang sekali dapat membagikan ringkasan studi kasus dan solusi proyek kami!\n\n"
+        ."📌 Ringkasan Proyek:\n"
         ."• Proyek: {$projCleanTitle}\n"
         ."• Kategori: ".addslashes($project->category)."\n"
-        ."• Mitra / Klien: {$projClientName}\n"
         ."• Tahapan: {$project->current_stage}\n"
         ."• Progres: {$project->progress_percentage}%\n"
-        ."• Status: {$project->status}\n"
         ."\n"
-        ."💡 Ringkasan: {$projDescSummary}\n\n"
-        ."Pantau linimasa roadmap, transparansi pengerjaan, dan pencapaian resmi proyek ini secara publik di:\n"
+        ."💡 Tantangan & Solusi: {$projDescSummary}\n\n"
+        ."Simak ringkasan lengkap studi kasus & pendekatan solusi proyek ini di tautan publik aman berikut:\n"
         ."{$projShareUrl}\n\n"
-        ."#YoimoWorkspace #ProjectManagement #Innovation #Collaboration #Productivity #Portfolio #KerjaCerdas";
+        ."#YoimoWorkspace #ProjectShowcase #CaseStudy #Innovation #TechSolution";
 @endphp
 <div class="space-y-8 font-sans">
 
@@ -222,8 +220,13 @@
             </a>
 
             @if($project->share_token)
+                <a href="{{ route('public.project.showcase', $project->share_token) }}" target="_blank"
+                   class="px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100 shrink-0" title="Lihat Tautan Publik Showcase yang Aman">
+                    <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                    <span>Showcase Publik</span>
+                </a>
                 <a href="{{ route('client.portal.show', $project->share_token) }}" target="_blank"
-                   class="px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 bg-slate-50 border border-slate-200 text-slate-600 hover:bg-slate-100 shrink-0">
+                   class="px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 bg-slate-50 border border-slate-200 text-slate-600 hover:bg-slate-100 shrink-0" title="Portal Kerja Klien">
                     <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
                     <span>Portal Klien</span>
                 </a>
