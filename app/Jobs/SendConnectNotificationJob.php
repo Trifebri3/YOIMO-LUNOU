@@ -56,11 +56,17 @@ class SendConnectNotificationJob implements ShouldQueue
         }
 
         try {
+            $trigger = $integration->bot_trigger ?: '/digiservice';
+            $outgoingText = trim($message->content);
+            if (! str_contains(strtolower($outgoingText), strtolower($trigger))) {
+                $outgoingText .= "\n\n_Untuk menu lainnya, silakan ketik {$trigger}_";
+            }
+
             $response = Http::withHeaders([
                 'Authorization' => $token,
             ])->withoutVerifying()->timeout(15)->asForm()->post('https://api.fonnte.com/send', [
                 'target' => $message->recipient,
-                'message' => $message->content,
+                'message' => $outgoingText,
             ]);
 
             $json = $response->json();
