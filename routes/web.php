@@ -12,6 +12,8 @@ use App\Http\Controllers\Connect\TaskController as ConnectTaskController;
 use App\Http\Controllers\Connect\TemplateController as ConnectTemplateController;
 use App\Http\Controllers\Connect\WorkspaceController as ConnectWorkspaceController;
 use App\Http\Controllers\Finance\DashboardController as FinanceDashboard;
+use App\Http\Controllers\Hub\ConfigurationHubController;
+use App\Http\Controllers\Hub\OperationalHubController;
 use App\Http\Controllers\Management\ActivityLogController as ManagementActivityLogController;
 use App\Http\Controllers\Management\AgendaController as ManagementAgendaController;
 use App\Http\Controllers\Management\CompanyProfileController as ManagementCompanyController;
@@ -431,6 +433,27 @@ Route::middleware(['auth', 'verified', 'connect.access'])
         Route::post('/settings/reset-simulator', [ConnectSettingsController::class, 'resetSimulator'])->name('settings.reset-simulator');
         Route::post('/settings/test-send', [ConnectSettingsController::class, 'testSend'])->name('settings.test-send');
         Route::post('/settings/access/{user}', [ConnectSettingsController::class, 'updateAccess'])->name('settings.access.update');
+    });
+
+// 7. Separated 3-Hub Architecture (Operasional & Konfigurasi — berlaku untuk Management & User)
+Route::middleware(['auth', 'verified'])
+    ->prefix('hub')
+    ->name('hub.')
+    ->group(function () {
+        // Hub Operasional (Proyek, Komunikasi, & LinkedIn Dual-Mode Publisher)
+        Route::get('/operasional', [OperationalHubController::class, 'index'])->name('operational');
+        Route::post('/operasional/linkedin/publish', [OperationalHubController::class, 'publishLinkedIn'])->name('operational.linkedin.publish');
+        Route::post('/operasional/linkedin/generate-ai', [OperationalHubController::class, 'generateLinkedInDraft'])->name('operational.linkedin.generate-ai');
+
+        // Hub Konfigurasi (Gemini AI Studio + Persona Pribadi, Akun LinkedIn, & Profil WA Alarm)
+        Route::get('/konfigurasi', [ConfigurationHubController::class, 'index'])->name('configuration');
+        Route::post('/konfigurasi/gemini', [ConfigurationHubController::class, 'saveGemini'])->name('configuration.gemini.save');
+        Route::post('/konfigurasi/gemini/test', [ConfigurationHubController::class, 'testGemini'])->name('configuration.gemini.test');
+        Route::post('/konfigurasi/linkedin', [ConfigurationHubController::class, 'saveLinkedin'])->name('configuration.linkedin.save');
+        Route::get('/konfigurasi/linkedin/oauth', [ConfigurationHubController::class, 'startLinkedinOAuth'])->name('configuration.linkedin.oauth');
+        Route::get('/konfigurasi/linkedin/callback', [ConfigurationHubController::class, 'handleLinkedinCallback'])->name('configuration.linkedin.callback');
+        Route::post('/konfigurasi/linkedin/disconnect', [ConfigurationHubController::class, 'disconnectLinkedin'])->name('configuration.linkedin.disconnect');
+        Route::post('/konfigurasi/profile', [ConfigurationHubController::class, 'saveProfileQuick'])->name('configuration.profile.save');
     });
 
 require __DIR__.'/auth.php';

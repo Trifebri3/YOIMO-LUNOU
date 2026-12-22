@@ -199,4 +199,19 @@ class User extends Authenticatable
 
         return (bool) $this->connectAccess?->isFeatureAdmin();
     }
+
+    public function linkedinAccount()
+    {
+        return $this->hasOne(UserLinkedinAccount::class, 'user_id');
+    }
+
+    public function linkedinPosts()
+    {
+        return $this->hasMany(UserLinkedinPost::class, 'user_id')->latest();
+    }
+
+    public function aiSettings()
+    {
+        return $this->hasMany(AISetting::class, 'user_id');
+    }
 }

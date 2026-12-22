@@ -1,0 +1,195 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\User;
+use App\Models\UserLinkedinAccount;
+use App\Models\UserLinkedinPost;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+
+class LinkedInService
+{
+    /**
+     * Build a Quick Share URL (Mode 1 — works without API token).
+     */
+    public function buildQuickShareUrl(string $content, ?string $shareUrl = null): string
+    {
+        $fullText = trim($content);
+        if (! empty($shareUrl)) {
+            $fullText .= "\n\n{$shareUrl}";
+        }
+
+        return 'https://www.linkedin.com/feed/?shareActive=true&text='.rawurlencode($fullText);
+    }
+
+    /**
+     * Build OAuth 2.0 Authorization URL for user's own LinkedIn App credentials.
+     */
+    public function buildOAuthUrl(UserLinkedinAccount $account, string $redirectUri, string $state): string
+    {
+        $query = http_build_query([
+            'response_type' => 'code',
+            'client_id' => $account->client_id,
+            'redirect_uri' => $redirectUri,
+            'state' => $state,
+            'scope' => 'openid profile w_member_social',
+        ]);
+
+        return 'https://www.linkedin.com/oauth/v2/authorization?'.$query;
+    }
+
+    /**
+     * Exchange OAuth authorization code for an access token & fetch member URN.
+     *
+     * @return array{ok: bool, message: string}
+     */
+    public function completeOAuth(UserLinkedinAccount $account, string $code, string $redirectUri): array
+    {
+        try {
+            $tokenRes = Http::asForm()->timeout(20)->post('https://www.linkedin.com/oauth/v2/accessToken', [
+                'grant_type' => 'authorization_code',
+                'code' => $code,
+                'redirect_uri' => $redirectUri,
+                'client_id' => $account->client_id,
+                'client_secret' => $account->client_secret,
+            ]);
+
+            if (! $tokenRes->successful() || empty($tokenRes->json('access_token'))) {
+                return ['ok' => false, 'message' => 'Gagal menukar kode OAuth LinkedIn: '.$tokenRes->body()];
+            }
+
+            $accessToken = (string) $tokenRes->json('access_token');
+            $profile = $this->fetchMemberProfile($accessToken);
+
+            $account->update([
+                'access_token' => $accessToken,
+                'linkedin_name' => $profile['name'] ?? $account->linkedin_name,
+                'author_urn' => $profile['urn'] ?? $account->author_urn,
+                'is_connected' => true,
+                'connected_at' => now(),
+            ]);
+
+            return ['ok' => true, 'message' => 'Akun LinkedIn berhasil terhubung!'];
+        } catch (\Throwable $e) {
+            Log::error('LinkedIn OAuth error: '.$e->getMessage());
+
+            return ['ok' => false, 'message' => 'Error OAuth LinkedIn: '.$e->getMessage()];
+        }
+    }
+
+    /**
+     * Fetch authenticated LinkedIn member profile via OpenID userinfo endpoint.
+     *
+     * @return array{name: ?string, urn: ?string}
+     */
+    public function fetchMemberProfile(string $accessToken): array
+    {
+        try {
+            $res = Http::withToken($accessToken)->timeout(15)->get('https://api.linkedin.com/v2/userinfo');
+            if ($res->successful()) {
+                $sub = $res->json('sub');
+
+                return [
+                    'name' => $res->json('name'),
+                    'urn' => $sub ? (str_starts_with($sub, 'urn:li:') ? $sub : 'urn:li:person:'.$sub) : null,
+                ];
+            }
+        } catch (\Throwable $e) {
+            Log::warning('LinkedIn userinfo lookup failed: '.$e->getMessage());
+        }
+
+        return ['name' => null, 'urn' => null];
+    }
+
+    /**
+     * Publish directly to LinkedIn UGC Posts API (Mode 2 — Connected Account).
+     */
+    public function publishDirect(
+        User $user,
+        string $content,
+        ?string $shareUrl = null,
+        ?string $visibility = null,
+        ?int $projectId = null,
+    ): UserLinkedinPost {
+        $account = $user->linkedinAccount;
+        $vis = $visibility ?: ($account?->default_visibility ?: 'PUBLIC');
+
+        $post = UserLinkedinPost::create([
+            'user_id' => $user->id,
+            'project_id' => $projectId,
+            'mode' => 'direct_api',
+            'content' => $content,
+            'share_url' => $shareUrl,
+            'visibility' => $vis,
+            'status' => 'draft',
+        ]);
+
+        if (! $account || ! $account->isReadyForDirectPost()) {
+            $post->update([
+                'status' => 'failed',
+                'error_message' => 'Akun LinkedIn belum terhubung (Access Token & Author URN diperlukan). Atur di Hub Konfigurasi.',
+            ]);
+
+            return $post;
+        }
+
+        $authorUrn = str_starts_with($account->author_urn, 'urn:li:')
+            ? $account->author_urn
+            : 'urn:li:person:'.$account->author_urn;
+
+        $shareContent = [
+            'shareCommentary' => ['text' => $content],
+            'shareMediaCategory' => ! empty($shareUrl) ? 'ARTICLE' : 'NONE',
+        ];
+
+        if (! empty($shareUrl)) {
+            $shareContent['media'] = [[
+                'status' => 'READY',
+                'originalUrl' => $shareUrl,
+            ]];
+        }
+
+        $body = [
+            'author' => $authorUrn,
+            'lifecycleState' => 'PUBLISHED',
+            'specificContent' => [
+                'com.linkedin.ugc.ShareContent' => $shareContent,
+            ],
+            'visibility' => [
+                'com.linkedin.ugc.MemberNetworkVisibility' => $vis,
+            ],
+        ];
+
+        try {
+            $response = Http::withToken($account->access_token)
+                ->withHeaders(['X-Restli-Protocol-Version' => '2.0.0'])
+                ->timeout(20)
+                ->post('https://api.linkedin.com/v2/ugcPosts', $body);
+
+            if ($response->successful()) {
+                $post->update([
+                    'status' => 'published',
+                    'external_post_id' => $response->header('x-restli-id') ?: ($response->json('id') ?? 'published'),
+                    'error_message' => null,
+                    'published_at' => now(),
+                ]);
+
+                return $post;
+            }
+
+            $post->update([
+                'status' => 'failed',
+                'error_message' => $response->body(),
+            ]);
+        } catch (\Throwable $e) {
+            Log::error('LinkedIn direct post error: '.$e->getMessage());
+            $post->update([
+                'status' => 'failed',
+                'error_message' => $e->getMessage(),
+            ]);
+        }
+
+        return $post;
+    }
+}

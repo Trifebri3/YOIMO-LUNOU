@@ -56,6 +56,11 @@ class CompanyProfile extends Model
         return $this->hasMany(User::class, 'company_profile_id');
     }
 
+    public function projects()
+    {
+        return $this->hasMany(Project::class, 'company_profile_id');
+    }
+
     public function users()
     {
         return $this->belongsToMany(User::class, 'company_profile_user')->withPivot('role')->withTimestamps();

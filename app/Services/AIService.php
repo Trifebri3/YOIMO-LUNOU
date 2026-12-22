@@ -46,6 +46,7 @@ class AIService
         }
 
         $startTime = microtime(true);
+        $payload = $this->applyPersonalPersona($payload, $activeSetting);
         $providerInstance = $this->makeProvider($activeSetting);
 
         try {
@@ -194,5 +195,43 @@ class AIService
             // Gagal catat log usage tidak boleh menggagalkan flow utama
             Log::error('Gagal mencatat log usage AI: '.$e->getMessage());
         }
+    }
+
+    /**
+     * Sisipkan persona AI pribadi milik user ke system prompt jika sudah dikonfigurasi.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    protected function applyPersonalPersona(array $payload, AISetting $setting): array
+    {
+        $extra = $setting->settings ?? [];
+        $personaLines = [];
+
+        if (! empty($extra['persona_name'])) {
+            $personaLines[] = 'Nama asisten: '.$extra['persona_name'];
+        }
+        if (! empty($extra['persona_role'])) {
+            $personaLines[] = 'Peran/konteks pengguna: '.$extra['persona_role'];
+        }
+        if (! empty($extra['persona_tone'])) {
+            $personaLines[] = 'Gaya bahasa yang diinginkan: '.$extra['persona_tone'];
+        }
+        if (! empty($extra['persona_instructions'])) {
+            $personaLines[] = 'Instruksi khusus pengguna: '.$extra['persona_instructions'];
+        }
+
+        if (empty($personaLines)) {
+            return $payload;
+        }
+
+        $personaBlock = "[Persona AI Pribadi Pengguna]\n".implode("\n", $personaLines);
+        $existingSystem = trim((string) ($payload['system'] ?? ''));
+
+        $payload['system'] = $existingSystem !== ''
+            ? $existingSystem."\n\n".$personaBlock
+            : $personaBlock;
+
+        return $payload;
     }
 }
