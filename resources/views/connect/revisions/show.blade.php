@@ -149,6 +149,69 @@
             </form>
         </div>
 
+        <!-- Quick Direct Chat to Reporter with Template Picker -->
+        <div class="bg-white border border-slate-200/70 rounded-3xl p-6 shadow-xs space-y-3"
+             x-data="{
+                channel: 'whatsapp',
+                selectedTemplateId: '',
+                subject: '[YOIN Connect] Update {{ $revision->ticket_code }}',
+                message: 'Halo, {{ $revision->sender_name }}!\n\nTerkait laporan {{ $revision->ticket_code }} pada project {{ $revision->workspace?->name ?: $revision->project_name }}:\n',
+                templates: @js($templates),
+                applyTemplate() {
+                    const tpl = this.templates.find(t => String(t.id) === String(this.selectedTemplateId));
+                    if (!tpl) return;
+                    const replaceVars = (str) => (str || '')
+                        .replaceAll('@{{ticket_code}}', @js($revision->ticket_code))
+                        .replaceAll('@{{name}}', @js($revision->sender_name))
+                        .replaceAll('@{{phone}}', @js($revision->sender_phone ?: '-'))
+                        .replaceAll('@{{project}}', @js($revision->workspace?->name ?: ($revision->project_name ?: 'Umum')))
+                        .replaceAll('@{{type}}', @js($revision->type_label))
+                        .replaceAll('@{{section}}', @js($revision->work_section ?: '-'))
+                        .replaceAll('@{{priority}}', @js($revision->priority))
+                        .replaceAll('@{{status}}', @js($revision->status))
+                        .replaceAll('@{{deadline}}', @js($revision->consultation_schedule ?: ($revision->deadline ? $revision->deadline->translatedFormat('d F Y') : '-')))
+                        .replaceAll('@{{notes}}', '-');
+                    this.message = replaceVars(tpl.body);
+                    this.subject = replaceVars(tpl.subject || tpl.name);
+                }
+             }">
+            <h2 class="text-sm font-black text-slate-900">Kirim Chat ke Customer / Pelapor</h2>
+            <p class="text-[11px] text-slate-400">Pilih template pesan dan kirim langsung via WhatsApp atau Email.</p>
+
+            <form action="{{ route('connect.contacts.send-chat') }}" method="POST" class="space-y-3">
+                @csrf
+                <input type="hidden" name="revision_id" value="{{ $revision->id }}">
+                <input type="hidden" name="workspace_id" value="{{ $revision->workspace_id }}">
+                <input type="hidden" name="contact_id" value="{{ $revision->contact_id }}">
+                <input type="hidden" name="recipient_name" value="{{ $revision->sender_name }}">
+                <input type="hidden" name="recipient_phone" value="{{ $revision->sender_phone }}">
+                <input type="hidden" name="recipient_email" value="{{ $revision->sender_email }}">
+                <input type="hidden" name="subject" :value="subject">
+
+                <div class="grid grid-cols-2 gap-2">
+                    <select x-model="selectedTemplateId" @change="applyTemplate()"
+                            class="col-span-2 px-3 py-2 text-xs bg-emerald-50/70 border border-emerald-200 rounded-xl font-semibold text-[#144D29]">
+                        <option value="">-- Pilih Template Pesan --</option>
+                        <template x-for="tpl in templates" :key="tpl.id">
+                            <option :value="tpl.id" x-text="`[${tpl.channel.toUpperCase()}] ${tpl.name}`"></option>
+                        </template>
+                    </select>
+                </div>
+
+                <select name="channel" x-model="channel" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl font-semibold">
+                    <option value="whatsapp">WhatsApp ({{ $revision->sender_phone ?: 'Belum ada nomor' }})</option>
+                    <option value="email">Email ({{ $revision->sender_email ?: 'Belum ada email' }})</option>
+                    <option value="both">WhatsApp + Email</option>
+                </select>
+
+                <textarea name="message" x-model="message" rows="4" required class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl leading-relaxed"></textarea>
+
+                <button type="submit" class="w-full py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">
+                    Kirim Chat Sekarang
+                </button>
+            </form>
+        </div>
+
         <div class="bg-white border border-slate-200/70 rounded-3xl p-6 shadow-xs space-y-3">
             <h3 class="text-xs font-black text-slate-900 uppercase tracking-wider">Log Pesan Terkait</h3>
             @forelse($revision->messages as $msg)

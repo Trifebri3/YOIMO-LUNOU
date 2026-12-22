@@ -407,6 +407,7 @@ Route::middleware(['auth', 'verified', 'connect.access'])
         // Contacts (Manual WA/Email recipients without requiring YOIN account)
         Route::get('/contacts', [ConnectContactController::class, 'index'])->name('contacts.index');
         Route::post('/contacts', [ConnectContactController::class, 'store'])->name('contacts.store');
+        Route::post('/contacts/send-chat', [ConnectContactController::class, 'sendChat'])->name('contacts.send-chat');
         Route::put('/contacts/{contact}', [ConnectContactController::class, 'update'])->name('contacts.update');
         Route::delete('/contacts/{contact}', [ConnectContactController::class, 'destroy'])->name('contacts.destroy');
 

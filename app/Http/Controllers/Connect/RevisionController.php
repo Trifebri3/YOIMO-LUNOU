@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\ConnectActivityLog;
 use App\Models\ConnectContact;
 use App\Models\ConnectRevision;
+use App\Models\ConnectTemplate;
 use App\Models\ConnectUpdate;
 use App\Models\ConnectWorkspace;
 use App\Models\User;
 use App\Services\Connect\ConnectNotificationService;
+use App\Services\Connect\ConnectTemplateSeederService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -119,10 +121,13 @@ class RevisionController extends Controller
 
     public function show(ConnectRevision $revision): View
     {
+        ConnectTemplateSeederService::ensureDefaults();
+
         $revision->load(['workspace', 'contact', 'tasks.assignee', 'updates.updater', 'messages']);
         $users = User::orderBy('name')->get(['id', 'name', 'email']);
+        $templates = ConnectTemplate::where('is_active', true)->orderBy('channel')->orderBy('name')->get(['id', 'name', 'channel', 'subject', 'body', 'event_type']);
 
-        return view('connect.revisions.show', compact('revision', 'users'));
+        return view('connect.revisions.show', compact('revision', 'users', 'templates'));
     }
 
     public function updateStatus(Request $request, ConnectRevision $revision): RedirectResponse

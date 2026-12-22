@@ -292,3 +292,29 @@ test('smart reminder command queues deadline reminder once per day', function ()
     $this->artisan('connect:send-reminders')->assertSuccessful();
     expect(ConnectReminder::count())->toBe(1);
 });
+
+test('user with connect access can send direct chat to customer via whatsapp and email', function () {
+    Queue::fake();
+
+    $contact = ConnectContact::create([
+        'name' => 'Pak Hegi',
+        'phone' => '081299887766',
+        'email' => 'hegi@example.com',
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($this->superAdmin)
+        ->post(route('connect.contacts.send-chat'), [
+            'channel' => 'both',
+            'contact_id' => $contact->id,
+            'recipient_name' => $contact->name,
+            'recipient_phone' => $contact->phone,
+            'recipient_email' => $contact->email,
+            'subject' => '[YOIN Connect] Follow Up',
+            'message' => 'Halo Pak Hegi, ini update progres project Bapak.',
+        ])
+        ->assertRedirect();
+
+    expect(ConnectMessage::where('contact_id', $contact->id)->count())->toBe(2);
+    Queue::assertPushed(SendConnectNotificationJob::class, 2);
+});

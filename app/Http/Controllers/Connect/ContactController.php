@@ -5,15 +5,24 @@ namespace App\Http\Controllers\Connect;
 use App\Http\Controllers\Controller;
 use App\Models\ConnectActivityLog;
 use App\Models\ConnectContact;
+use App\Models\ConnectTemplate;
 use App\Models\ConnectWorkspace;
+use App\Services\Connect\ConnectNotificationService;
+use App\Services\Connect\ConnectTemplateSeederService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class ContactController extends Controller
 {
+    public function __construct(
+        protected ConnectNotificationService $notifications,
+    ) {}
+
     public function index(Request $request): View
     {
+        ConnectTemplateSeederService::ensureDefaults();
+
         $query = ConnectContact::with('workspace')->latest();
 
         if ($request->filled('workspace_id')) {
@@ -31,8 +40,71 @@ class ContactController extends Controller
 
         $contacts = $query->paginate(25)->withQueryString();
         $workspaces = ConnectWorkspace::where('status', 'active')->orderBy('name')->get();
+        $templates = ConnectTemplate::where('is_active', true)->orderBy('channel')->orderBy('name')->get(['id', 'name', 'channel', 'subject', 'body', 'event_type']);
 
-        return view('connect.contacts.index', compact('contacts', 'workspaces'));
+        return view('connect.contacts.index', compact('contacts', 'workspaces', 'templates'));
+    }
+
+    public function sendChat(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'channel' => ['required', 'in:whatsapp,email,both'],
+            'recipient_name' => ['required', 'string', 'max:150'],
+            'recipient_phone' => ['nullable', 'string', 'max:30'],
+            'recipient_email' => ['nullable', 'email', 'max:150'],
+            'subject' => ['nullable', 'string', 'max:200'],
+            'message' => ['required', 'string', 'max:4000'],
+            'contact_id' => ['nullable', 'exists:connect_contacts,id'],
+            'workspace_id' => ['nullable', 'exists:connect_workspaces,id'],
+            'revision_id' => ['nullable', 'exists:connect_revisions,id'],
+        ]);
+
+        $sentChannels = [];
+
+        if (in_array($validated['channel'], ['whatsapp', 'both'], true)) {
+            $phone = ConnectContact::normalizePhone($validated['recipient_phone'] ?? '');
+            if ($phone === '') {
+                return back()->with('error', 'Nomor WhatsApp penerima wajib diisi untuk mengirim via WhatsApp.');
+            }
+            $this->notifications->queueMessage(
+                channel: 'whatsapp',
+                recipient: $phone,
+                content: $validated['message'],
+                subject: $validated['subject'] ?? null,
+                workspaceId: $validated['workspace_id'] ?? null,
+                revisionId: $validated['revision_id'] ?? null,
+                contactId: $validated['contact_id'] ?? null,
+            );
+            $sentChannels[] = 'WhatsApp';
+        }
+
+        if (in_array($validated['channel'], ['email', 'both'], true)) {
+            $email = trim((string) ($validated['recipient_email'] ?? ''));
+            if ($email === '') {
+                return back()->with('error', 'Alamat Email penerima wajib diisi untuk mengirim via Email.');
+            }
+            $this->notifications->queueMessage(
+                channel: 'email',
+                recipient: $email,
+                content: $validated['message'],
+                subject: $validated['subject'] ?: '[YOIN Connect] Pesan dari Tim YOIN',
+                workspaceId: $validated['workspace_id'] ?? null,
+                revisionId: $validated['revision_id'] ?? null,
+                contactId: $validated['contact_id'] ?? null,
+            );
+            $sentChannels[] = 'Email';
+        }
+
+        ConnectActivityLog::record(
+            action: 'direct_chat_sent',
+            description: 'Pesan langsung ('.implode(' & ', $sentChannels).") dikirim ke {$validated['recipient_name']}.",
+            workspaceId: $validated['workspace_id'] ?? null,
+            entityType: ! empty($validated['revision_id']) ? 'ConnectRevision' : 'ConnectContact',
+            entityId: $validated['revision_id'] ?? $validated['contact_id'] ?? null,
+            actor: $request->user(),
+        );
+
+        return back()->with('success', 'Pesan berhasil dikirim ke '.$validated['recipient_name'].' via '.implode(' & ', $sentChannels).'.');
     }
 
     public function store(Request $request): RedirectResponse
