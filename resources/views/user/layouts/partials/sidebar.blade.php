@@ -118,26 +118,36 @@
             </div>
         @endif
 
-        <!-- 1. UTAMA (Clean, Calm, 4 Core Items) -->
+        <!-- 1. UTAMA ANGGOTA (1. Tugas, 2. To-Do List, 3. Agenda, 4. Catatan, 5. Chat) -->
         <nav class="space-y-0.5">
             <a href="{{ route('user.dashboard') }}"
                class="flex items-center justify-between px-3 py-2 rounded-full text-[13px] font-medium transition-colors {{ request()->routeIs('user.dashboard') ? 'bg-indigo-50 text-indigo-700 font-semibold' : 'text-slate-600 hover:bg-slate-100' }}">
                 <span class="flex items-center gap-3">
-                    <svg class="w-4 h-4 {{ request()->routeIs('user.dashboard') ? 'text-indigo-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
-                    <span>Beranda & Tugas</span>
+                    <svg class="w-4 h-4 {{ request()->routeIs('user.dashboard') ? 'text-indigo-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                    <span>Tugas Saya</span>
                 </span>
                 @if($myPendingTasksCount > 0)
                     <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">{{ $myPendingTasksCount }}</span>
                 @endif
             </a>
 
-            @if($activeCompany)
-                <a href="{{ route('user.company.workspace', $activeCompany->id) }}"
-                   class="flex items-center gap-3 px-3 py-2 rounded-full text-[13px] font-medium transition-colors {{ request()->routeIs('user.company.workspace') ? 'bg-indigo-50 text-indigo-700 font-semibold' : 'text-slate-600 hover:bg-slate-100' }}">
-                    <svg class="w-4 h-4 {{ request()->routeIs('user.company.workspace') ? 'text-indigo-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
-                    <span>Perusahaan</span>
-                </a>
-            @endif
+            <a href="{{ route('private.tasks.index') }}"
+               class="flex items-center gap-3 px-3 py-2 rounded-full text-[13px] font-medium transition-colors {{ request()->routeIs('private.tasks.*') ? 'bg-indigo-50 text-indigo-700 font-semibold' : 'text-slate-600 hover:bg-slate-100' }}">
+                <svg class="w-4 h-4 {{ request()->routeIs('private.tasks.*') ? 'text-indigo-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <span>To-Do List</span>
+            </a>
+
+            <a href="{{ route('private.agenda.index') }}"
+               class="flex items-center gap-3 px-3 py-2 rounded-full text-[13px] font-medium transition-colors {{ request()->routeIs('private.agenda.*') ? 'bg-indigo-50 text-indigo-700 font-semibold' : 'text-slate-600 hover:bg-slate-100' }}">
+                <svg class="w-4 h-4 {{ request()->routeIs('private.agenda.*') ? 'text-indigo-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                <span>Agenda & Kalender</span>
+            </a>
+
+            <a href="{{ route('private.notes.index') }}"
+               class="flex items-center gap-3 px-3 py-2 rounded-full text-[13px] font-medium transition-colors {{ request()->routeIs('private.notes.*') ? 'bg-indigo-50 text-indigo-700 font-semibold' : 'text-slate-600 hover:bg-slate-100' }}">
+                <svg class="w-4 h-4 {{ request()->routeIs('private.notes.*') ? 'text-indigo-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                <span>Catatan Harian</span>
+            </a>
 
             <a href="{{ route('chat.index') }}"
                class="flex items-center justify-between px-3 py-2 rounded-full text-[13px] font-medium transition-colors {{ request()->routeIs('chat.index') ? 'bg-indigo-50 text-indigo-700 font-semibold' : 'text-slate-600 hover:bg-slate-100' }}">
