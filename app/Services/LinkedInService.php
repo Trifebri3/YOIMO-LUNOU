@@ -7,6 +7,7 @@ use App\Models\UserLinkedinAccount;
 use App\Models\UserLinkedinPost;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 class LinkedInService
 {
@@ -168,16 +169,42 @@ class LinkedInService
             : 'urn:li:person:'.$account->author_urn;
 
         $shareUrl = $post->share_url;
-        $shareContent = [
-            'shareCommentary' => ['text' => $post->content],
-            'shareMediaCategory' => ! empty($shareUrl) ? 'ARTICLE' : 'NONE',
-        ];
+        $uploadedAssetUrn = null;
 
-        if (! empty($shareUrl)) {
-            $shareContent['media'] = [[
-                'status' => 'READY',
-                'originalUrl' => $shareUrl,
-            ]];
+        // If user uploaded an image file, upload it to LinkedIn Assets API first
+        if (! empty($post->media_path) && $this->isImagePath($post->media_path) && Storage::disk('public')->exists($post->media_path)) {
+            $uploadedAssetUrn = $this->uploadImageAsset(
+                accessToken: $account->access_token,
+                authorUrn: $authorUrn,
+                storagePath: $post->media_path,
+            );
+        }
+
+        if ($uploadedAssetUrn) {
+            $commentary = $post->content;
+            if (! empty($shareUrl) && ! str_contains($commentary, $shareUrl)) {
+                $commentary .= "\n\n".$shareUrl;
+            }
+            $shareContent = [
+                'shareCommentary' => ['text' => $commentary],
+                'shareMediaCategory' => 'IMAGE',
+                'media' => [[
+                    'status' => 'READY',
+                    'media' => $uploadedAssetUrn,
+                ]],
+            ];
+        } else {
+            $shareContent = [
+                'shareCommentary' => ['text' => $post->content],
+                'shareMediaCategory' => ! empty($shareUrl) ? 'ARTICLE' : 'NONE',
+            ];
+
+            if (! empty($shareUrl)) {
+                $shareContent['media'] = [[
+                    'status' => 'READY',
+                    'originalUrl' => $shareUrl,
+                ]];
+            }
         }
 
         $body = [
@@ -208,9 +235,14 @@ class LinkedInService
                 return $post;
             }
 
+            $rawError = $response->body();
+            $friendlyError = str_contains($rawError, 'DUPLICATE_POST')
+                ? 'Postingan dengan teks yang sama persis sudah terbit di LinkedIn. Ubah sedikit teksnya jika ingin memposting ulang.'
+                : $rawError;
+
             $post->update([
                 'status' => 'failed',
-                'error_message' => $response->body(),
+                'error_message' => $friendlyError,
             ]);
         } catch (\Throwable $e) {
             Log::error('LinkedIn direct post error: '.$e->getMessage());
@@ -221,5 +253,69 @@ class LinkedInService
         }
 
         return $post;
+    }
+
+    protected function isImagePath(string $path): bool
+    {
+        $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+
+        return in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif'], true);
+    }
+
+    protected function uploadImageAsset(string $accessToken, string $authorUrn, string $storagePath): ?string
+    {
+        try {
+            // 1. Register image upload with LinkedIn
+            $registerRes = Http::withToken($accessToken)
+                ->withHeaders(['X-Restli-Protocol-Version' => '2.0.0'])
+                ->timeout(20)
+                ->post('https://api.linkedin.com/v2/assets?action=registerUpload', [
+                    'registerUploadRequest' => [
+                        'recipes' => ['urn:li:digitalmediaRecipe:feedshare-image'],
+                        'owner' => $authorUrn,
+                        'serviceRelationships' => [[
+                            'relationshipType' => 'OWNER',
+                            'identifier' => 'urn:li:userGeneratedContent',
+                        ]],
+                    ],
+                ]);
+
+            if (! $registerRes->successful()) {
+                Log::error('LinkedIn registerUpload failed: '.$registerRes->body());
+
+                return null;
+            }
+
+            $assetUrn = $registerRes->json('value.asset');
+            $uploadUrl = $registerRes->json('value.uploadMechanism.com\.linkedin\.digitalmedia\.uploading\.MediaUploadHttpRequest.uploadUrl')
+                ?? ($registerRes->json('value.uploadMechanism')['com.linkedin.digitalmedia.uploading.MediaUploadHttpRequest']['uploadUrl'] ?? null);
+
+            if (! $assetUrn || ! $uploadUrl) {
+                Log::error('LinkedIn registerUpload missing asset or uploadUrl: '.$registerRes->body());
+
+                return null;
+            }
+
+            // 2. Upload binary image bytes to LinkedIn uploadUrl
+            $binary = Storage::disk('public')->get($storagePath);
+            $mime = Storage::disk('public')->mimeType($storagePath) ?: 'image/jpeg';
+
+            $uploadRes = Http::withToken($accessToken)
+                ->withBody($binary, $mime)
+                ->timeout(30)
+                ->put($uploadUrl);
+
+            if (! $uploadRes->successful()) {
+                Log::error('LinkedIn binary image PUT failed: '.$uploadRes->status().' '.$uploadRes->body());
+
+                return null;
+            }
+
+            return (string) $assetUrn;
+        } catch (\Throwable $e) {
+            Log::error('LinkedIn image upload exception: '.$e->getMessage());
+
+            return null;
+        }
     }
 }

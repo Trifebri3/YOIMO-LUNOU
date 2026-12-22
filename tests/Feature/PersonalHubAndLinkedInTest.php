@@ -204,3 +204,54 @@ test('user can use dedicated posting linkedin studio to add works, view 6 catego
         ->get(route('hub.linkedin.works.export-csv'))
         ->assertSuccessful();
 });
+
+test('direct linkedin post uploads attached image via registerUpload and publishes IMAGE ugcPost', function () {
+    Storage::fake('public');
+
+    Http::fake([
+        'https://api.linkedin.com/v2/assets?action=registerUpload' => Http::response([
+            'value' => [
+                'asset' => 'urn:li:digitalmediaAsset:img-asset-001',
+                'uploadMechanism' => [
+                    'com.linkedin.digitalmedia.uploading.MediaUploadHttpRequest' => [
+                        'uploadUrl' => 'https://api.linkedin.com/mediaUpload/img-asset-001',
+                    ],
+                ],
+            ],
+        ], 200),
+        'https://api.linkedin.com/mediaUpload/img-asset-001' => Http::response('', 201),
+        'https://api.linkedin.com/v2/ugcPosts' => Http::response(['id' => 'urn:li:share:img-post-001'], 201, ['x-restli-id' => 'urn:li:share:img-post-001']),
+    ]);
+
+    UserLinkedinAccount::create([
+        'user_id' => $this->member->id,
+        'linkedin_name' => 'Tri Febriansah',
+        'author_urn' => 'urn:li:person:imguser1',
+        'access_token' => 'AQV_img_token',
+        'is_connected' => true,
+        'connected_at' => now(),
+    ]);
+
+    $this->actingAs($this->member)
+        ->post(route('hub.operational.linkedin.publish'), [
+            'mode' => 'direct_api',
+            'action_type' => 'now',
+            'content' => 'Dokumentasi rilis baru dengan foto!',
+            'visibility' => 'PUBLIC',
+            'media' => UploadedFile::fake()->image('rilis.jpg', 400, 300),
+        ])
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    Http::assertSent(fn ($request) => $request->url() === 'https://api.linkedin.com/v2/assets?action=registerUpload');
+    Http::assertSent(fn ($request) => $request->url() === 'https://api.linkedin.com/mediaUpload/img-asset-001' && $request->method() === 'PUT');
+    Http::assertSent(function ($request) {
+        if ($request->url() !== 'https://api.linkedin.com/v2/ugcPosts') {
+            return false;
+        }
+        $body = $request->data();
+
+        return ($body['specificContent']['com.linkedin.ugc.ShareContent']['shareMediaCategory'] ?? null) === 'IMAGE'
+            && ($body['specificContent']['com.linkedin.ugc.ShareContent']['media'][0]['media'] ?? null) === 'urn:li:digitalmediaAsset:img-asset-001';
+    });
+});
