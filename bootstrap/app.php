@@ -19,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withSchedule(function (Schedule $schedule): void {
         $schedule->command('send:deadline-reminders')->dailyAt('08:00');
         $schedule->command('connect:send-reminders')->dailyAt('08:30');
+        $schedule->command('private:send-personal-alarms')->everyFiveMinutes();
     })
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');

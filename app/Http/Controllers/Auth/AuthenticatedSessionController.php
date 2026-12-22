@@ -32,7 +32,7 @@ class AuthenticatedSessionController extends Controller
 
         $targetRoute = match ($role) {
             'superadmin' => 'superadmin.dashboard',
-            'management' => 'management.dashboard',
+            'management' => 'user.dashboard',
             'finance' => 'user.dashboard',
             default => 'user.dashboard',
         };

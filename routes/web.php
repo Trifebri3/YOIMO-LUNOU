@@ -54,7 +54,7 @@ Route::get('/', function () {
         $role = Auth::user()->role;
         $targetRoute = match ($role) {
             'superadmin' => 'superadmin.dashboard',
-            'management' => 'management.dashboard',
+            'management' => 'user.dashboard',
             'finance' => 'user.dashboard',
             default => 'user.dashboard',
         };
@@ -69,7 +69,7 @@ Route::middleware(['auth', 'verified'])->get('/dashboard', function () {
     $role = Auth::user()->role;
     $targetRoute = match ($role) {
         'superadmin' => 'superadmin.dashboard',
-        'management' => 'management.dashboard',
+        'management' => 'user.dashboard',
         'finance' => 'user.dashboard',
         default => 'user.dashboard',
     };
@@ -288,6 +288,9 @@ Route::middleware(['auth', 'verified', 'role:user,finance,management,superadmin'
     ->name('user.')
     ->group(function () {
         Route::get('/dashboard', [UserDashboard::class, 'index'])->name('dashboard');
+        Route::post('/daily/todo', [UserDashboard::class, 'storeDailyTodo'])->name('daily.todo.store');
+        Route::post('/daily/agenda', [UserDashboard::class, 'storeDailyAgenda'])->name('daily.agenda.store');
+        Route::post('/daily/note', [UserDashboard::class, 'storeDailyNote'])->name('daily.note.store');
         Route::get('/company/{company}/workspace', [UserCompanyController::class, 'workspace'])->name('company.workspace');
 
         // Workspace Proyek & Aksi Tugas Lengkap

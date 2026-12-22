@@ -3,6 +3,10 @@
 namespace App\Http\Controllers\User;
 
 use App\Http\Controllers\Controller;
+use App\Models\PersonalAgenda;
+use App\Models\PersonalNote;
+use App\Models\PersonalReminder;
+use App\Models\PersonalTask;
 use App\Models\Project;
 use App\Models\ProjectAgenda;
 use App\Models\ProjectDocument;
@@ -17,6 +21,7 @@ use App\Models\WellbeingLeftThought;
 use App\Models\WellbeingReflection;
 use App\Services\AIService;
 use App\Services\GamificationService;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -199,6 +204,29 @@ class DashboardController extends Controller
             }
         });
 
+        // 10. Ruang Harian Saya (iPhone Notes-style To-Do, Agenda Harian & Catatan Harian)
+        $dailyTodos = PersonalTask::where('user_id', $userId)
+            ->orderByRaw("CASE WHEN status = 'completed' THEN 1 ELSE 0 END")
+            ->orderBy('due_date', 'asc')
+            ->orderBy('due_time', 'asc')
+            ->latest()
+            ->take(12)
+            ->get();
+
+        $dailyAgendas = PersonalAgenda::where('user_id', $userId)
+            ->whereDate('start_date', '>=', now()->toDateString())
+            ->orderBy('start_date', 'asc')
+            ->orderBy('start_time', 'asc')
+            ->take(8)
+            ->get();
+
+        $dailyNotes = PersonalNote::where('user_id', $userId)
+            ->where('is_archived', false)
+            ->orderByDesc('is_pinned')
+            ->latest()
+            ->take(6)
+            ->get();
+
         return view('user.dashboard', compact(
             'myProjects',
             'myTasks',
@@ -224,8 +252,112 @@ class DashboardController extends Controller
             'pointLogs',
             'companyPoints',
             'projectPoints',
-            'workMotivationText'
+            'workMotivationText',
+            'dailyTodos',
+            'dailyAgendas',
+            'dailyNotes'
         ));
+    }
+
+    public function storeDailyTodo(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:200'],
+            'due_date' => ['nullable', 'date'],
+            'due_time' => ['nullable', 'string', 'max:10'],
+            'priority' => ['nullable', 'in:low,medium,high'],
+            'enable_alarm' => ['nullable', 'boolean'],
+        ]);
+
+        $userId = Auth::id();
+        $dueDate = $validated['due_date'] ?? now()->toDateString();
+        $dueTime = $validated['due_time'] ?? null;
+
+        PersonalTask::create([
+            'user_id' => $userId,
+            'title' => $validated['title'],
+            'status' => 'pending',
+            'priority' => $validated['priority'] ?? 'medium',
+            'due_date' => $dueDate,
+            'due_time' => $dueTime,
+        ]);
+
+        if ($request->boolean('enable_alarm', false) && ! empty($dueTime)) {
+            $remindAt = Carbon::parse($dueDate.' '.$dueTime);
+            PersonalReminder::create([
+                'user_id' => $userId,
+                'title' => $validated['title'],
+                'description' => 'Alarm To-Do Harian (WhatsApp & Email)',
+                'type' => 'task',
+                'remind_at' => $remindAt,
+                'priority' => $validated['priority'] ?? 'medium',
+                'is_completed' => false,
+            ]);
+        }
+
+        return back()->with('success', 'To-Do harian tersimpan'.($request->boolean('enable_alarm') && ! empty($dueTime) ? ' & alarm WA/Email aktif!' : '.'));
+    }
+
+    public function storeDailyAgenda(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:200'],
+            'category' => ['nullable', 'string', 'max:60'],
+            'start_date' => ['required', 'date'],
+            'start_time' => ['nullable', 'string', 'max:10'],
+            'location_type' => ['nullable', 'in:online,offline'],
+            'location_name' => ['nullable', 'string', 'max:150'],
+            'enable_alarm' => ['nullable', 'boolean'],
+        ]);
+
+        $userId = Auth::id();
+        $agenda = PersonalAgenda::create([
+            'user_id' => $userId,
+            'title' => $validated['title'],
+            'category' => ($validated['category'] ?? null) ?: 'Meeting',
+            'start_date' => $validated['start_date'],
+            'start_time' => $validated['start_time'] ?? '09:00',
+            'location_type' => $validated['location_type'] ?? 'online',
+            'location_name' => $validated['location_name'] ?? null,
+            'status' => 'Terjadwal',
+        ]);
+
+        if ($request->boolean('enable_alarm', true)) {
+            $startCarbon = Carbon::parse($validated['start_date'].' '.($validated['start_time'] ?: '09:00'));
+            PersonalReminder::create([
+                'user_id' => $userId,
+                'personal_agenda_id' => $agenda->id,
+                'title' => '30 Menit Lagi: '.$agenda->title,
+                'description' => ($agenda->location_type === 'online' ? 'Online' : 'Offline').($agenda->location_name ? ' · '.$agenda->location_name : ''),
+                'type' => 'agenda',
+                'remind_at' => $startCarbon->copy()->subMinutes(30),
+                'offset_minutes' => 30,
+                'priority' => 'high',
+                'is_completed' => false,
+            ]);
+        }
+
+        return back()->with('success', 'Agenda harian tersimpan ke kalender & alarm WA/Email otomatis dijadwalkan!');
+    }
+
+    public function storeDailyNote(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:150'],
+            'content' => ['required', 'string', 'max:4000'],
+        ]);
+
+        PersonalNote::create([
+            'user_id' => Auth::id(),
+            'title' => $validated['title'],
+            'content' => $validated['content'],
+            'category' => 'Harian',
+            'is_pinned' => false,
+            'is_archived' => false,
+            'color' => 'amber',
+        ]);
+
+        return back()->with('success', 'Catatan harian berhasil disimpan.');
     }
 
     /**

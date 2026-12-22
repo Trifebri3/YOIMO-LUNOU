@@ -78,6 +78,187 @@
 
     <!-- TAB SECTION 1: PUSAT KERJA -->
     <div id="dashboard-section-work" class="space-y-8">
+
+        <!-- RUANG HARIAN SAYA (Gaya Catatan iPhone + Google Calendar + Alarm WA/Email) -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <!-- 1. TO-DO LIST GAYA CATATAN IPHONE -->
+            <div class="bg-white border border-slate-200/80 rounded-2xl p-5 flex flex-col justify-between space-y-4">
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="text-sm font-bold text-slate-900">To-Do List Harian</h2>
+                            <p class="text-[11px] text-slate-400">Checklist cepat + alarm WA & Email</p>
+                        </div>
+                        <a href="{{ route('private.tasks.index') }}" class="text-xs font-semibold text-indigo-600 hover:underline">Semua</a>
+                    </div>
+
+                    <!-- Quick Add To-Do Form -->
+                    <form action="{{ route('user.daily.todo.store') }}" method="POST" class="space-y-2" x-data="{ showTime: false }">
+                        @csrf
+                        <div class="flex gap-1.5">
+                            <input type="text" name="title" required placeholder="Tulis rencana hari ini..."
+                                   class="flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500">
+                            <button type="button" @click="showTime = !showTime" title="Atur Jam & Alarm WA/Email"
+                                    :class="showTime ? 'bg-amber-100 text-amber-700 border-amber-200' : 'bg-slate-50 text-slate-400 border-slate-200'"
+                                    class="px-2.5 py-2 border rounded-xl text-xs cursor-pointer">
+                                ⏰
+                            </button>
+                            <button type="submit" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">+</button>
+                        </div>
+                        <div x-show="showTime" x-cloak class="p-2.5 rounded-xl bg-amber-50/70 border border-amber-200/70 space-y-2">
+                            <div class="grid grid-cols-2 gap-2">
+                                <input type="date" name="due_date" value="{{ now()->toDateString() }}" class="px-2 py-1 text-[11px] bg-white border border-slate-200 rounded-lg">
+                                <input type="time" name="due_time" class="px-2 py-1 text-[11px] bg-white border border-slate-200 rounded-lg">
+                            </div>
+                            <label class="flex items-center gap-1.5 text-[11px] font-semibold text-amber-900 cursor-pointer">
+                                <input type="checkbox" name="enable_alarm" value="1" checked class="rounded border-amber-300 text-amber-600">
+                                <span>Bunyikan Alarm WA & Email di jam ini</span>
+                            </label>
+                        </div>
+                    </form>
+
+                    <!-- iPhone-Style Checklist -->
+                    <div class="divide-y divide-slate-100 max-h-64 overflow-y-auto pr-1">
+                        @forelse($dailyTodos ?? [] as $todo)
+                            <div class="py-2.5 flex items-start justify-between gap-2 group">
+                                <form action="{{ route('private.tasks.toggle', $todo) }}" method="POST" class="flex items-start gap-2.5 min-w-0 flex-1">
+                                    @csrf
+                                    <button type="submit" class="mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 cursor-pointer transition-colors {{ $todo->status === 'completed' ? 'bg-amber-500 border-amber-500 text-white' : 'border-slate-300 hover:border-amber-500' }}">
+                                        @if($todo->status === 'completed')
+                                            <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+                                        @endif
+                                    </button>
+                                    <div class="min-w-0">
+                                        <div class="text-xs leading-snug {{ $todo->status === 'completed' ? 'line-through text-slate-400' : 'text-slate-800 font-medium' }}">{{ $todo->title }}</div>
+                                        @if($todo->due_time || $todo->due_date)
+                                            <div class="text-[10px] text-slate-400 mt-0.5">
+                                                {{ $todo->due_date?->format('d M') }} {{ $todo->due_time ? '· '.substr($todo->due_time, 0, 5).' WIB' : '' }}
+                                            </div>
+                                        @endif
+                                    </div>
+                                </form>
+                                <form action="{{ route('private.tasks.destroy', $todo) }}" method="POST">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="opacity-0 group-hover:opacity-100 text-slate-300 hover:text-rose-500 text-xs px-1 cursor-pointer">✕</button>
+                                </form>
+                            </div>
+                        @empty
+                            <p class="py-6 text-center text-xs text-slate-400">Belum ada To-Do. Ketik di atas untuk mencatat cepat.</p>
+                        @endforelse
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. LIST AGENDA HARIAN & MEETING (Konek Kalender & Alarm WA/Email) -->
+            <div class="bg-white border border-slate-200/80 rounded-2xl p-5 flex flex-col justify-between space-y-4" x-data="{ addAgenda: false }">
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="text-sm font-bold text-slate-900">Agenda & Jadwal Meeting</h2>
+                            <p class="text-[11px] text-slate-400">Terhubung kalender & pengingat 30 menit sebelum</p>
+                        </div>
+                        <button type="button" @click="addAgenda = !addAgenda" class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold hover:bg-blue-100 cursor-pointer">
+                            <span x-text="addAgenda ? 'Tutup' : '+ Jadwal'"></span>
+                        </button>
+                    </div>
+
+                    <!-- Quick Add Meeting Form -->
+                    <form x-show="addAgenda" x-cloak action="{{ route('user.daily.agenda.store') }}" method="POST" class="p-3 rounded-xl bg-blue-50/60 border border-blue-200/70 space-y-2">
+                        @csrf
+                        <input type="text" name="title" required placeholder="Judul meeting / agenda..." class="w-full px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg font-medium">
+                        <div class="grid grid-cols-2 gap-2">
+                            <input type="date" name="start_date" value="{{ now()->toDateString() }}" required class="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg">
+                            <input type="time" name="start_time" value="10:00" class="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <select name="location_type" class="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg">
+                                <option value="online">Online (Zoom/Meet)</option>
+                                <option value="offline">Offline (Tatap Muka)</option>
+                            </select>
+                            <input type="text" name="location_name" placeholder="Lokasi / Link" class="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg">
+                        </div>
+                        <label class="flex items-center gap-1.5 text-[11px] font-semibold text-blue-900 cursor-pointer">
+                            <input type="checkbox" name="enable_alarm" value="1" checked class="rounded border-blue-300 text-blue-600">
+                            <span>Kirim Alarm WA & Email (30 menit sebelum)</span>
+                        </label>
+                        <button type="submit" class="w-full py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">Simpan ke Kalender</button>
+                    </form>
+
+                    <!-- Agenda List -->
+                    <div class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                        @forelse($dailyAgendas ?? [] as $ag)
+                            @php
+                                $gcalStart = \Carbon\Carbon::parse($ag->start_date->toDateString().' '.($ag->start_time ?: '09:00'));
+                                $gcalEnd = $gcalStart->copy()->addHour();
+                                $gcalUrl = 'https://calendar.google.com/calendar/render?action=TEMPLATE'
+                                    .'&text='.urlencode($ag->title)
+                                    .'&dates='.$gcalStart->format('Ymd\THis').'/'.$gcalEnd->format('Ymd\THis')
+                                    .'&location='.urlencode($ag->location_name ?: ($ag->location_type === 'online' ? 'Online Meeting' : ''));
+                            @endphp
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-start justify-between gap-2">
+                                <div class="min-w-0">
+                                    <a href="{{ route('private.agenda.show', $ag) }}" class="text-xs font-semibold text-slate-800 hover:text-blue-700 block truncate">{{ $ag->title }}</a>
+                                    <div class="text-[11px] text-slate-500 mt-0.5">
+                                        {{ $ag->start_date->isToday() ? 'Hari ini' : $ag->start_date->translatedFormat('d M') }} · {{ $ag->start_time ? substr($ag->start_time, 0, 5).' WIB' : '-' }}
+                                        @if($ag->location_name) · {{ $ag->location_name }} @endif
+                                    </div>
+                                </div>
+                                <a href="{{ $gcalUrl }}" target="_blank" title="Tambahkan ke Google Calendar"
+                                   class="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:border-blue-300 text-[10px] font-semibold text-blue-700 shrink-0">
+                                    + GCal
+                                </a>
+                            </div>
+                        @empty
+                            <p class="py-6 text-center text-xs text-slate-400">Belum ada agenda mendatang. Klik <strong>+ Jadwal</strong> untuk menambah meeting.</p>
+                        @endforelse
+                    </div>
+                </div>
+                <div class="pt-2 border-t border-slate-100 flex justify-between items-center text-[11px]">
+                    <a href="{{ route('private.agenda.index') }}" class="font-semibold text-blue-600 hover:underline">Buka Kalender Penuh →</a>
+                    <a href="{{ route('private.reminders.index') }}" class="text-slate-400 hover:text-slate-700">Kelola Alarm</a>
+                </div>
+            </div>
+
+            <!-- 3. CATATAN HARIAN (Gaya Apple Notes / iPhone) -->
+            <div class="bg-amber-50/40 border border-amber-200/70 rounded-2xl p-5 flex flex-col justify-between space-y-4" x-data="{ addNote: false }">
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="text-sm font-bold text-slate-900">Catatan Harian</h2>
+                            <p class="text-[11px] text-slate-500">Simpan ide, notulen, & catatan cepat</p>
+                        </div>
+                        <button type="button" @click="addNote = !addNote" class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-semibold hover:bg-amber-200 cursor-pointer">
+                            <span x-text="addNote ? 'Tutup' : '+ Catatan'"></span>
+                        </button>
+                    </div>
+
+                    <form x-show="addNote" x-cloak action="{{ route('user.daily.note.store') }}" method="POST" class="p-3 rounded-xl bg-white border border-amber-200 space-y-2">
+                        @csrf
+                        <input type="text" name="title" required placeholder="Judul catatan..." class="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg font-semibold">
+                        <textarea name="content" rows="3" required placeholder="Tulis catatan harian atau poin rapat..." class="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg"></textarea>
+                        <button type="submit" class="w-full py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold cursor-pointer">Simpan Catatan</button>
+                    </form>
+
+                    <div class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                        @forelse($dailyNotes ?? [] as $note)
+                            <div class="p-3 rounded-xl bg-white border border-amber-200/60 shadow-2xs">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div class="text-xs font-bold text-slate-800 truncate">{{ $note->title }}</div>
+                                    <span class="text-[10px] text-slate-400 shrink-0">{{ $note->created_at->format('d M') }}</span>
+                                </div>
+                                <p class="text-[11px] text-slate-600 mt-1 line-clamp-2 whitespace-pre-line">{{ $note->content }}</p>
+                            </div>
+                        @empty
+                            <p class="py-6 text-center text-xs text-slate-400">Belum ada catatan harian. Klik <strong>+ Catatan</strong> untuk mulai menulis.</p>
+                        @endforelse
+                    </div>
+                </div>
+                <div class="pt-2 border-t border-amber-200/50 text-[11px]">
+                    <a href="{{ route('private.notes.index') }}" class="font-semibold text-amber-800 hover:underline">Buka Semua Catatan →</a>
+                </div>
+            </div>
+        </div>
         
         <!-- LUNOU AI Productivity Analysis & Motivation Card -->
         <div class="bg-indigo-600 border border-indigo-700 text-white rounded-3xl p-6 shadow-md relative overflow-hidden flex flex-col md:flex-row items-center gap-6">

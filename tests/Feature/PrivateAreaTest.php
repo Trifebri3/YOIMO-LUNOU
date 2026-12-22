@@ -180,3 +180,61 @@ test('user can export personal data backup as JSON', function () {
     $response->assertOk();
     $response->assertHeader('content-type', 'application/json');
 });
+
+test('management and regular users both land on member dashboard after login', function () {
+    $manager = User::factory()->create([
+        'role' => 'management',
+        'email_verified_at' => now(),
+    ]);
+
+    $this->post('/login', [
+        'email' => $manager->email,
+        'password' => 'password',
+    ])->assertRedirect(route('user.dashboard'));
+
+    $this->actingAs($manager)
+        ->get(route('dashboard'))
+        ->assertRedirect(route('user.dashboard'));
+});
+
+test('user can quickly record iphone-style daily todo, meeting agenda with alarm, and daily note from dashboard', function () {
+    $member = User::factory()->create([
+        'role' => 'user',
+        'email_verified_at' => now(),
+    ]);
+
+    $this->actingAs($member)
+        ->post(route('user.daily.todo.store'), [
+            'title' => 'Follow up proposal klien',
+            'due_date' => now()->toDateString(),
+            'due_time' => '15:00',
+            'enable_alarm' => true,
+        ])
+        ->assertRedirect();
+
+    expect(PersonalTask::where('user_id', $member->id)->where('title', 'Follow up proposal klien')->exists())->toBeTrue();
+    expect(PersonalReminder::where('user_id', $member->id)->where('title', 'Follow up proposal klien')->exists())->toBeTrue();
+
+    $this->actingAs($member)
+        ->post(route('user.daily.agenda.store'), [
+            'title' => 'Meeting Sprint AGRONEX',
+            'start_date' => now()->toDateString(),
+            'start_time' => '14:00',
+            'location_type' => 'online',
+            'location_name' => 'Google Meet',
+            'enable_alarm' => true,
+        ])
+        ->assertRedirect();
+
+    expect(PersonalAgenda::where('user_id', $member->id)->where('title', 'Meeting Sprint AGRONEX')->exists())->toBeTrue();
+    expect(PersonalReminder::where('user_id', $member->id)->where('title', '30 Menit Lagi: Meeting Sprint AGRONEX')->exists())->toBeTrue();
+
+    $this->actingAs($member)
+        ->post(route('user.daily.note.store'), [
+            'title' => 'Catatan Rapat Pagi',
+            'content' => 'Fokus selesaikan integrasi webhook dan UI kalender.',
+        ])
+        ->assertRedirect();
+
+    expect(PersonalNote::where('user_id', $member->id)->where('title', 'Catatan Rapat Pagi')->exists())->toBeTrue();
+});
