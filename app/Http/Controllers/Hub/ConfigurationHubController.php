@@ -192,7 +192,7 @@ class ConfigurationHubController extends Controller
         $creds = $this->linkedIn->resolveOAuthCredentials($account);
 
         if ($creds['client_id'] === '' || $creds['client_secret'] === '') {
-            return back()->with('error', 'Client ID & Client Secret LinkedIn belum diset (bisa diisi di form bawah atau di .env server oleh Admin).');
+            return back()->with('error', 'Masukkan Client ID & Client Secret LinkedIn Anda di form lalu klik Simpan terlebih dahulu sebelum login OAuth.');
         }
 
         $state = Str::random(32);

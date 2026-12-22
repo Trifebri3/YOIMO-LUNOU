@@ -177,19 +177,19 @@
                 </div>
             </div>
 
-            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/70 space-y-3">
-                <div class="text-xs font-bold text-slate-700">Opsi OAuth 2.0 LinkedIn App (Opsional)</div>
+            <div class="p-4 rounded-xl bg-blue-50/60 border border-blue-200/70 space-y-3">
+                <div class="text-xs font-bold text-[#0A66C2]">OAuth 2.0 LinkedIn Pribadi (Disimpan Per Akun di Database — Tanpa .env)</div>
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <div>
-                        <label class="text-[11px] font-semibold text-slate-500">Client ID</label>
-                        <input type="text" name="client_id" value="{{ old('client_id', $linkedinAccount->client_id) }}" class="mt-1 w-full px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg font-mono">
+                        <label class="text-[11px] font-semibold text-slate-600">Client ID LinkedIn Anda</label>
+                        <input type="text" name="client_id" value="{{ old('client_id', $linkedinAccount->client_id) }}" placeholder="Contoh: 869cbg8q7kf0xa" class="mt-1 w-full px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg font-mono">
                     </div>
                     <div>
-                        <label class="text-[11px] font-semibold text-slate-500">Client Secret</label>
-                        <input type="password" name="client_secret" placeholder="{{ $linkedinAccount->client_secret ? '••••••••' : '' }}" class="mt-1 w-full px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg font-mono">
+                        <label class="text-[11px] font-semibold text-slate-600">Primary Client Secret Anda</label>
+                        <input type="password" name="client_secret" placeholder="{{ $linkedinAccount->client_secret ? '•••••••• (Tersimpan terenkripsi)' : 'Tempel Client Secret Anda...' }}" class="mt-1 w-full px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg font-mono">
                     </div>
                     <div>
-                        <label class="text-[11px] font-semibold text-slate-500">Default Visibilitas</label>
+                        <label class="text-[11px] font-semibold text-slate-600">Default Visibilitas</label>
                         <select name="default_visibility" class="mt-1 w-full px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg font-semibold">
                             <option value="PUBLIC" @selected(($linkedinAccount->default_visibility ?? 'PUBLIC') === 'PUBLIC')>Publik</option>
                             <option value="CONNECTIONS" @selected(($linkedinAccount->default_visibility ?? 'PUBLIC') === 'CONNECTIONS')>Koneksi Saja</option>
@@ -197,7 +197,7 @@
                     </div>
                 </div>
                 <div class="text-[11px] text-slate-500">
-                    Redirect URI OAuth: <code class="px-1.5 py-0.5 bg-white border border-slate-200 rounded font-mono text-slate-700">{{ route('hub.configuration.linkedin.callback') }}</code>
+                    Redirect URI untuk LinkedIn App Anda: <code class="px-1.5 py-0.5 bg-white border border-slate-200 rounded font-mono text-slate-700">{{ route('hub.configuration.linkedin.callback') }}</code>
                 </div>
             </div>
 
