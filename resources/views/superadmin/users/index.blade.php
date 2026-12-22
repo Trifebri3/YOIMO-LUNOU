@@ -40,7 +40,7 @@
                         <th class="py-4 px-6">User & Posisi</th>
                         <th class="py-4 px-6">WhatsApp (Fonnte Ready)</th>
                         <th class="py-4 px-6">Role Akses</th>
-                        <th class="py-4 px-6">Bio / Keterangan</th>
+                        <th class="py-4 px-6">YOIN Connect</th>
                         <th class="py-4 px-6 text-right">Aksi</th>
                     </tr>
                 </thead>
@@ -92,9 +92,28 @@
                                 </span>
                             </td>
 
-                            <!-- Bio / Keterangan -->
-                            <td class="py-4 px-6 max-w-xs truncate text-slate-500">
-                                {{ $user->bio ?? '-' }}
+                            <!-- YOIN Connect 1-Click Toggle -->
+                            <td class="py-4 px-6">
+                                @if($user->isSuperAdmin())
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-[#144D29] text-[10px] font-bold">
+                                        ✓ Selalu Aktif
+                                    </span>
+                                @else
+                                    @php $connectEnabled = $user->canAccessConnect(); @endphp
+                                    <form method="POST" action="{{ route('connect.settings.access.update', $user) }}">
+                                        @csrf
+                                        <input type="hidden" name="is_enabled" value="{{ $connectEnabled ? '0' : '1' }}">
+                                        <input type="hidden" name="role" value="{{ $user->connectAccess?->role ?? 'project_officer' }}">
+                                        <input type="hidden" name="can_create_reports" value="1">
+                                        <input type="hidden" name="can_update_status" value="1">
+                                        <input type="hidden" name="can_manage_contacts" value="1">
+                                        <input type="hidden" name="can_view_reports" value="1">
+                                        <button type="submit"
+                                                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold transition-colors cursor-pointer {{ $connectEnabled ? 'bg-[#144D29] text-white hover:bg-[#0f3b1f]' : 'bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-[#144D29]' }}">
+                                            <span>{{ $connectEnabled ? '✓ Aktif' : '+ Aktifkan' }}</span>
+                                        </button>
+                                    </form>
+                                @endif
                             </td>
 
                             <!-- Tombol Aksi -->

@@ -20,11 +20,23 @@ class WorkspaceController extends Controller
             ->latest()
             ->get();
 
-        $activeProjects = Project::where('is_archived', false)
-            ->orderBy('name')
-            ->get(['id', 'name', 'client_name', 'status']);
+        $linkedProjectIds = $workspaces->pluck('external_project_id')->filter()->values()->all();
 
-        return view('connect.workspaces.index', compact('workspaces', 'activeProjects'));
+        $activeProjects = Project::with('company:id,company_name')
+            ->where('is_archived', false)
+            ->orderBy('name')
+            ->get(['id', 'name', 'client_name', 'status', 'company_profile_id']);
+
+        $projectsForPicker = $activeProjects->map(fn (Project $p) => [
+            'id' => $p->id,
+            'name' => $p->name,
+            'client' => $p->client_name ?: ($p->company?->company_name ?: 'Internal'),
+            'company' => $p->company?->company_name ?: '',
+            'status' => $p->status ?: 'Active',
+            'linked' => in_array($p->id, $linkedProjectIds, true),
+        ])->values();
+
+        return view('connect.workspaces.index', compact('workspaces', 'activeProjects', 'projectsForPicker'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -37,6 +49,10 @@ class WorkspaceController extends Controller
             'notify_whatsapp' => ['nullable', 'string', 'max:30'],
             'notify_email' => ['nullable', 'email', 'max:150'],
             'recipients_raw' => ['nullable', 'string'],
+            'recipients' => ['nullable', 'array'],
+            'recipients.*.name' => ['nullable', 'string', 'max:120'],
+            'recipients.*.phone' => ['nullable', 'string', 'max:30'],
+            'recipients.*.email' => ['nullable', 'email', 'max:150'],
         ]);
 
         $project = null;
@@ -52,7 +68,9 @@ class WorkspaceController extends Controller
             return back()->withInput()->with('error', 'Nama workspace wajib diisi atau pilih project aktif YOIN.');
         }
 
-        $recipients = $this->parseRecipients($validated['recipients_raw'] ?? '');
+        $recipients = ! empty($validated['recipients'])
+            ? $this->normalizeRecipientRows($validated['recipients'])
+            : $this->parseRecipients($validated['recipients_raw'] ?? '');
 
         $workspace = ConnectWorkspace::create([
             'owner_id' => $request->user()->id,
@@ -144,6 +162,32 @@ class WorkspaceController extends Controller
                 'name' => $parts[0] ?? 'Penerima',
                 'phone' => ! empty($parts[1]) ? ConnectContact::normalizePhone($parts[1]) : null,
                 'email' => $parts[2] ?? null,
+            ];
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param  array<int, array{name?: ?string, phone?: ?string, email?: ?string}>  $rows
+     * @return array<int, array{name: string, phone: ?string, email: ?string}>
+     */
+    protected function normalizeRecipientRows(array $rows): array
+    {
+        $result = [];
+        foreach ($rows as $row) {
+            $name = trim((string) ($row['name'] ?? ''));
+            $phone = ! empty($row['phone']) ? ConnectContact::normalizePhone($row['phone']) : null;
+            $email = ! empty($row['email']) ? trim((string) $row['email']) : null;
+
+            if ($name === '' && ! $phone && ! $email) {
+                continue;
+            }
+
+            $result[] = [
+                'name' => $name ?: 'Penerima',
+                'phone' => $phone,
+                'email' => $email,
             ];
         }
 
