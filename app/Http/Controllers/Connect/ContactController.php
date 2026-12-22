@@ -66,7 +66,7 @@ class ContactController extends Controller
             if ($phone === '') {
                 return back()->with('error', 'Nomor WhatsApp penerima wajib diisi untuk mengirim via WhatsApp.');
             }
-            $this->notifications->queueMessage(
+            $msg = $this->notifications->queueMessage(
                 channel: 'whatsapp',
                 recipient: $phone,
                 content: $validated['message'],
@@ -74,7 +74,11 @@ class ContactController extends Controller
                 workspaceId: $validated['workspace_id'] ?? null,
                 revisionId: $validated['revision_id'] ?? null,
                 contactId: $validated['contact_id'] ?? null,
+                sync: true,
             );
+            if ($msg->delivery_status === 'failed') {
+                return back()->with('error', 'Gagal kirim WhatsApp: '.($msg->error_message ?: 'Cek token Fonnte di Pengaturan.'));
+            }
             $sentChannels[] = 'WhatsApp';
         }
 
@@ -83,7 +87,7 @@ class ContactController extends Controller
             if ($email === '') {
                 return back()->with('error', 'Alamat Email penerima wajib diisi untuk mengirim via Email.');
             }
-            $this->notifications->queueMessage(
+            $msg = $this->notifications->queueMessage(
                 channel: 'email',
                 recipient: $email,
                 content: $validated['message'],
@@ -91,7 +95,11 @@ class ContactController extends Controller
                 workspaceId: $validated['workspace_id'] ?? null,
                 revisionId: $validated['revision_id'] ?? null,
                 contactId: $validated['contact_id'] ?? null,
+                sync: true,
             );
+            if ($msg->delivery_status === 'failed') {
+                return back()->with('error', 'Gagal kirim Email: '.($msg->error_message ?: 'Cek konfigurasi SMTP.'));
+            }
             $sentChannels[] = 'Email';
         }
 

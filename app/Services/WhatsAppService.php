@@ -12,8 +12,8 @@ class WhatsAppService
      */
     public static function send(?string $target, string $message): bool
     {
-        $token = env('FONNTE_TOKEN', 'Eeo4Pf43HnDcaeSQmSua');
-        $defaultTarget = env('FONNTE_DEFAULT_TARGET', '6285862319524');
+        $token = config('services.fonnte.token') ?: env('FONNTE_TOKEN', '');
+        $defaultTarget = config('services.fonnte.default_target') ?: env('FONNTE_DEFAULT_TARGET', '6285862319524');
 
         // Clean target, fallback if empty
         $target = $target ? trim($target) : '';

@@ -123,14 +123,19 @@ class SettingsAndTestingController extends Controller
             ? ConnectContact::normalizePhone($validated['recipient'])
             : trim($validated['recipient']);
 
-        $this->notifications->queueMessage(
+        $msg = $this->notifications->queueMessage(
             channel: $validated['channel'],
             recipient: $recipient,
             content: $validated['message'],
             subject: '[YOIN Connect] Pesan Uji Coba',
+            sync: true,
         );
 
-        return back()->with('success', "Pesan uji coba ({$validated['channel']}) telah dimasukkan ke antrean untuk {$recipient}.");
+        if ($msg->delivery_status === 'failed') {
+            return back()->with('error', 'Gagal mengirim pesan uji coba: '.($msg->error_message ?: 'Periksa token Fonnte / SMTP.'));
+        }
+
+        return back()->with('success', "Pesan uji coba ({$validated['channel']}) berhasil dikirim ke {$recipient}.");
     }
 
     public function updateAccess(Request $request, User $user): RedirectResponse

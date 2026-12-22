@@ -39,4 +39,9 @@ return [
         ],
     ],
 
+    'fonnte' => [
+        'token' => env('FONNTE_TOKEN', ''),
+        'default_target' => env('FONNTE_DEFAULT_TARGET', ''),
+    ],
+
 ];

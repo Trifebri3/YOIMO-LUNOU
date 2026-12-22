@@ -33,11 +33,11 @@ class ConnectIntegration extends Model
             ['provider' => 'fonnte'],
             [
                 'device_name' => 'UJI COBA',
-                'device_number' => env('FONNTE_DEFAULT_TARGET', '6285862319524'),
-                'api_token' => env('FONNTE_TOKEN', ''),
+                'device_number' => config('services.fonnte.default_target') ?: '6285862319524',
+                'api_token' => config('services.fonnte.token') ?: '',
                 'bot_trigger' => '/digiservice',
-                'default_admin_whatsapp' => env('FONNTE_DEFAULT_TARGET', '6285862319524'),
-                'default_admin_email' => env('MAIL_FROM_ADDRESS', ''),
+                'default_admin_whatsapp' => config('services.fonnte.default_target') ?: '6285862319524',
+                'default_admin_email' => config('mail.from.address') ?: '',
                 'is_active' => true,
             ]
         );

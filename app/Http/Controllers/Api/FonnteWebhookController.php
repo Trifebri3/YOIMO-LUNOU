@@ -34,9 +34,9 @@ class FonnteWebhookController extends Controller
 
         $payload = $request->all();
         $sender = (string) ($payload['sender'] ?? $payload['pengirim'] ?? '');
-        $message = (string) ($payload['message'] ?? $payload['pesan'] ?? '');
+        $message = (string) ($payload['message'] ?? $payload['text'] ?? $payload['pesan'] ?? '');
         $senderName = $payload['name'] ?? $payload['nama'] ?? null;
-        $providerMessageId = isset($payload['id']) ? (string) $payload['id'] : null;
+        $providerMessageId = isset($payload['id']) ? (string) $payload['id'] : (isset($payload['inboxid']) ? (string) $payload['inboxid'] : null);
 
         // Idempotency check: prevent duplicate processing on Fonnte webhook retries
         if ($providerMessageId && ConnectWebhookEvent::where('provider_message_id', $providerMessageId)->exists()) {
@@ -90,6 +90,7 @@ class FonnteWebhookController extends Controller
                     content: $result['reply'],
                     revisionId: $result['revision']?->id,
                     workspaceId: $result['revision']?->workspace_id,
+                    sync: true,
                 );
             }
 

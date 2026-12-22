@@ -43,7 +43,7 @@ class SendConnectNotificationJob implements ShouldQueue
     protected function sendWhatsApp(ConnectMessage $message): void
     {
         $integration = ConnectIntegration::fonnte();
-        $token = $integration->api_token ?: env('FONNTE_TOKEN', '');
+        $token = $integration->api_token ?: config('services.fonnte.token', '');
 
         if (empty($token)) {
             $message->update([

@@ -61,6 +61,7 @@ class ConnectNotificationService
                     subject: $waTemplate->renderSubject($variables),
                     workspaceId: $revision->workspace_id,
                     revisionId: $revision->id,
+                    sync: true,
                 );
             }
         }
@@ -76,6 +77,7 @@ class ConnectNotificationService
                     subject: $emailSubject,
                     workspaceId: $revision->workspace_id,
                     revisionId: $revision->id,
+                    sync: true,
                 );
             }
         }
@@ -109,6 +111,7 @@ class ConnectNotificationService
                 workspaceId: $revision->workspace_id,
                 revisionId: $revision->id,
                 contactId: $contact?->id,
+                sync: true,
             );
         }
 
@@ -129,6 +132,7 @@ class ConnectNotificationService
                 workspaceId: $revision->workspace_id,
                 revisionId: $revision->id,
                 contactId: $contact?->id,
+                sync: true,
             );
         }
     }
@@ -141,6 +145,7 @@ class ConnectNotificationService
         ?int $workspaceId = null,
         ?int $revisionId = null,
         ?int $contactId = null,
+        bool $sync = false,
     ): ConnectMessage {
         $message = ConnectMessage::create([
             'workspace_id' => $workspaceId,
@@ -154,9 +159,13 @@ class ConnectNotificationService
             'delivery_status' => 'queued',
         ]);
 
-        SendConnectNotificationJob::dispatch($message->id);
+        if ($sync && ! app()->runningUnitTests()) {
+            SendConnectNotificationJob::dispatchSync($message->id);
+        } else {
+            SendConnectNotificationJob::dispatch($message->id);
+        }
 
-        return $message;
+        return $message->fresh() ?? $message;
     }
 
     public function retryMessage(ConnectMessage $message): void
@@ -166,7 +175,11 @@ class ConnectNotificationService
             'error_message' => null,
         ]);
 
-        SendConnectNotificationJob::dispatch($message->id);
+        if (! app()->runningUnitTests()) {
+            SendConnectNotificationJob::dispatchSync($message->id);
+        } else {
+            SendConnectNotificationJob::dispatch($message->id);
+        }
     }
 
     public function resolveTemplate(string $eventType, string $channel, ?int $workspaceId = null): ?ConnectTemplate
