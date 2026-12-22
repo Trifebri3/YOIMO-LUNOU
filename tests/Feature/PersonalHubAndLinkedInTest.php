@@ -1,10 +1,16 @@
 <?php
 
 use App\Models\AISetting;
+use App\Models\PersonalAgenda;
+use App\Models\PersonalNote;
+use App\Models\PersonalReminder;
+use App\Models\PersonalTask;
 use App\Models\User;
 use App\Models\UserLinkedinAccount;
 use App\Models\UserLinkedinPost;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
     $this->member = User::factory()->create([
@@ -23,7 +29,7 @@ test('both management and regular users can access separated operational and con
         $this->actingAs($actor)
             ->get(route('hub.operational'))
             ->assertSuccessful()
-            ->assertSee('LinkedIn Publisher Studio');
+            ->assertSee('LinkedIn AI Studio');
 
         $this->actingAs($actor)
             ->get(route('hub.configuration'))
@@ -101,4 +107,73 @@ test('user can publish linkedin post via quick share mode and direct connected a
     expect($directPost)->not->toBeNull();
     expect($directPost->status)->toBe('published');
     expect($directPost->external_post_id)->toBe('urn:li:share:999888');
+});
+
+test('user can schedule linkedin post with custom category and uploaded documentation and publish via scheduler', function () {
+    Storage::fake('public');
+    Http::fake([
+        'https://api.linkedin.com/v2/ugcPosts' => Http::response(['id' => 'urn:li:share:sched-1'], 201),
+    ]);
+
+    UserLinkedinAccount::create([
+        'user_id' => $this->member->id,
+        'linkedin_name' => 'Member Test',
+        'author_urn' => 'urn:li:person:sched123',
+        'access_token' => 'AQV_sched_token',
+        'is_connected' => true,
+        'connected_at' => now(),
+    ]);
+
+    $this->actingAs($this->member)
+        ->post(route('hub.operational.linkedin.publish'), [
+            'mode' => 'direct_api',
+            'action_type' => 'schedule',
+            'scheduled_at' => now()->subMinute()->format('Y-m-d H:i:s'),
+            'category' => 'Lainnya',
+            'custom_category' => 'Launching Produk',
+            'raw_input' => 'Hari ini launching fitur baru',
+            'content' => 'Resmi merilis fitur LinkedIn AI Studio di YOIMO!',
+            'visibility' => 'PUBLIC',
+            'media' => UploadedFile::fake()->create('dokumentasi.pdf', 100, 'application/pdf'),
+        ])
+        ->assertRedirect();
+
+    $post = UserLinkedinPost::where('user_id', $this->member->id)->first();
+    expect($post)->not->toBeNull();
+    expect($post->status)->toBe('scheduled');
+    expect($post->category)->toBe('Launching Produk');
+    expect($post->media_path)->not->toBeNull();
+    Storage::disk('public')->assertExists($post->media_path);
+
+    // Run scheduler command -> publishes scheduled post
+    $this->artisan('linkedin:publish-scheduled')->assertSuccessful();
+    expect($post->fresh()->status)->toBe('published');
+});
+
+test('ai daily commit saves completed tasks, planned todos, scheduled meeting agendas with alarm, and daily report note', function () {
+    $mappedPayload = [
+        'completed_items' => [
+            ['title' => 'Selesai revisi dashboard AGRONEX'],
+        ],
+        'planned_todos' => [
+            ['title' => 'Follow up Pak Hegi', 'due_date' => now()->addDay()->toDateString(), 'due_time' => '10:00'],
+        ],
+        'scheduled_agendas' => [
+            ['title' => 'Meeting Sprint Tim YOIN', 'start_date' => now()->addDays(7)->toDateString(), 'start_time' => '14:00', 'location_type' => 'online', 'location_name' => 'Zoom'],
+        ],
+        'daily_report_title' => 'Report Harian 23 Des 2026',
+        'daily_report_summary' => 'Selesai revisi AGRONEX, besok follow up Pak Hegi, minggu depan meeting sprint.',
+    ];
+
+    $this->actingAs($this->member)
+        ->post(route('user.daily.ai-commit'), [
+            'payload_json' => json_encode($mappedPayload),
+        ])
+        ->assertRedirect();
+
+    expect(PersonalTask::where('user_id', $this->member->id)->where('status', 'completed')->count())->toBe(1);
+    expect(PersonalTask::where('user_id', $this->member->id)->where('status', 'pending')->count())->toBe(1);
+    expect(PersonalAgenda::where('user_id', $this->member->id)->where('title', 'Meeting Sprint Tim YOIN')->exists())->toBeTrue();
+    expect(PersonalReminder::where('user_id', $this->member->id)->count())->toBe(2);
+    expect(PersonalNote::where('user_id', $this->member->id)->where('title', 'Report Harian 23 Des 2026')->exists())->toBeTrue();
 });

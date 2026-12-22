@@ -293,6 +293,8 @@ Route::middleware(['auth', 'verified', 'role:user,finance,management,superadmin'
         Route::post('/daily/todo', [UserDashboard::class, 'storeDailyTodo'])->name('daily.todo.store');
         Route::post('/daily/agenda', [UserDashboard::class, 'storeDailyAgenda'])->name('daily.agenda.store');
         Route::post('/daily/note', [UserDashboard::class, 'storeDailyNote'])->name('daily.note.store');
+        Route::post('/daily/ai-map', [UserDashboard::class, 'aiMapDaily'])->name('daily.ai-map');
+        Route::post('/daily/ai-commit', [UserDashboard::class, 'aiCommitDaily'])->name('daily.ai-commit');
         Route::get('/company/{company}/workspace', [UserCompanyController::class, 'workspace'])->name('company.workspace');
 
         // Workspace Proyek & Aksi Tugas Lengkap
@@ -443,6 +445,8 @@ Route::middleware(['auth', 'verified'])
         // Hub Operasional (Proyek, Komunikasi, & LinkedIn Dual-Mode Publisher)
         Route::get('/operasional', [OperationalHubController::class, 'index'])->name('operational');
         Route::post('/operasional/linkedin/publish', [OperationalHubController::class, 'publishLinkedIn'])->name('operational.linkedin.publish');
+        Route::post('/operasional/linkedin/{post}/publish-now', [OperationalHubController::class, 'publishNow'])->name('operational.linkedin.publish-now');
+        Route::delete('/operasional/linkedin/{post}', [OperationalHubController::class, 'destroyLinkedInPost'])->name('operational.linkedin.destroy');
         Route::post('/operasional/linkedin/generate-ai', [OperationalHubController::class, 'generateLinkedInDraft'])->name('operational.linkedin.generate-ai');
 
         // Hub Konfigurasi (Gemini AI Studio + Persona Pribadi, Akun LinkedIn, & Profil WA Alarm)

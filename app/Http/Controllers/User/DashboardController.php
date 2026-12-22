@@ -361,6 +361,181 @@ class DashboardController extends Controller
     }
 
     /**
+     * AI Daily Voice/Text Mapper: ubah cerita bebas ("saya sudah A, rencana B, minggu depan meeting C")
+     * menjadi struktur rapi (completed_items, planned_todos, scheduled_agendas, daily_report).
+     */
+    public function aiMapDaily(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'story' => ['required', 'string', 'max:3000'],
+        ]);
+
+        $todayStr = now()->format('Y-m-d (l)');
+
+        try {
+            $aiService = app(AIService::class);
+            $res = $aiService->chat([
+                'user_id' => $request->user()->id,
+                'system' => 'Kamu adalah asisten produktivitas pribadi yang sangat teliti. Selalu balas HANYA dalam format JSON valid tanpa markdown code fence.',
+                'message' => "Hari ini tanggal: {$todayStr}.\n\n"
+                    ."Petakan cerita harian pengguna berikut menjadi JSON terstruktur:\n\"{$validated['story']}\"\n\n"
+                    ."Kembalikan JSON persis dengan struktur ini:\n"
+                    .'{"completed_items":[{"title":"..."}],"planned_todos":[{"title":"...","due_date":"YYYY-MM-DD","due_time":"HH:MM atau kosong"}],"scheduled_agendas":[{"title":"...","start_date":"YYYY-MM-DD","start_time":"HH:MM","location_type":"online atau offline","location_name":"..."}],"daily_report_title":"Report Harian ...","daily_report_summary":"Ringkasan rapi apa yang sudah selesai, rencana, dan jadwal."}'
+                    ."\n\nAturan: Hitung tanggal relatif seperti 'besok', 'lusa', 'minggu depan', 'hari Selasa' secara akurat berdasarkan tanggal hari ini ({$todayStr}). Jika array kosong kembalikan [].",
+                'temperature' => 0.3,
+            ]);
+
+            $raw = trim($res->content);
+            $raw = preg_replace('/^```(?:json)?\s*|\s*```$/i', '', $raw) ?: $raw;
+            $decoded = json_decode($raw, true);
+
+            if (! is_array($decoded)) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Format respon AI belum terstruktur. Coba ulangi dengan kalimat lebih jelas.',
+                ], 422);
+            }
+
+            return response()->json([
+                'status' => true,
+                'mapped' => [
+                    'completed_items' => $decoded['completed_items'] ?? [],
+                    'planned_todos' => $decoded['planned_todos'] ?? [],
+                    'scheduled_agendas' => $decoded['scheduled_agendas'] ?? [],
+                    'daily_report_title' => $decoded['daily_report_title'] ?? ('Report Harian '.now()->translatedFormat('d M Y')),
+                    'daily_report_summary' => $decoded['daily_report_summary'] ?? $validated['story'],
+                ],
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'status' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+    }
+
+    /**
+     * Simpan hasil pemetaan AI Harian sekaligus ke To-Do List, Agenda Kalender + Alarm WA/Email, & Catatan Report.
+     */
+    public function aiCommitDaily(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'payload_json' => ['required', 'string'],
+        ]);
+
+        $data = json_decode($validated['payload_json'], true);
+        if (! is_array($data)) {
+            return back()->with('error', 'Data pemetaan AI tidak valid.');
+        }
+
+        $userId = Auth::id();
+        $counts = ['done' => 0, 'todo' => 0, 'agenda' => 0, 'note' => 0];
+
+        foreach ($data['completed_items'] ?? [] as $item) {
+            $title = trim((string) ($item['title'] ?? ''));
+            if ($title === '') {
+                continue;
+            }
+            PersonalTask::create([
+                'user_id' => $userId,
+                'title' => $title,
+                'status' => 'completed',
+                'priority' => 'medium',
+                'due_date' => now()->toDateString(),
+                'completed_at' => now(),
+            ]);
+            $counts['done']++;
+        }
+
+        foreach ($data['planned_todos'] ?? [] as $todo) {
+            $title = trim((string) ($todo['title'] ?? ''));
+            if ($title === '') {
+                continue;
+            }
+            $dueDate = ! empty($todo['due_date']) ? $todo['due_date'] : now()->toDateString();
+            $dueTime = ! empty($todo['due_time']) ? trim((string) $todo['due_time']) : null;
+
+            PersonalTask::create([
+                'user_id' => $userId,
+                'title' => $title,
+                'status' => 'pending',
+                'priority' => 'medium',
+                'due_date' => $dueDate,
+                'due_time' => $dueTime,
+            ]);
+
+            if ($dueTime) {
+                try {
+                    PersonalReminder::create([
+                        'user_id' => $userId,
+                        'title' => $title,
+                        'description' => 'Alarm To-Do AI Harian (WA & Email)',
+                        'type' => 'task',
+                        'remind_at' => Carbon::parse($dueDate.' '.$dueTime),
+                        'priority' => 'medium',
+                        'is_completed' => false,
+                    ]);
+                } catch (\Throwable) {
+                }
+            }
+            $counts['todo']++;
+        }
+
+        foreach ($data['scheduled_agendas'] ?? [] as $ag) {
+            $title = trim((string) ($ag['title'] ?? ''));
+            if ($title === '') {
+                continue;
+            }
+            $startDate = ! empty($ag['start_date']) ? $ag['start_date'] : now()->toDateString();
+            $startTime = ! empty($ag['start_time']) ? trim((string) $ag['start_time']) : '09:00';
+            $locType = in_array($ag['location_type'] ?? '', ['online', 'offline'], true) ? $ag['location_type'] : 'online';
+
+            $agenda = PersonalAgenda::create([
+                'user_id' => $userId,
+                'title' => $title,
+                'category' => 'Meeting',
+                'start_date' => $startDate,
+                'start_time' => $startTime,
+                'location_type' => $locType,
+                'location_name' => $ag['location_name'] ?? null,
+                'status' => 'Terjadwal',
+            ]);
+
+            try {
+                PersonalReminder::create([
+                    'user_id' => $userId,
+                    'personal_agenda_id' => $agenda->id,
+                    'title' => '30 Menit Lagi: '.$agenda->title,
+                    'description' => ($locType === 'online' ? 'Online' : 'Offline').(! empty($agenda->location_name) ? ' · '.$agenda->location_name : ''),
+                    'type' => 'agenda',
+                    'remind_at' => Carbon::parse($startDate.' '.$startTime)->subMinutes(30),
+                    'offset_minutes' => 30,
+                    'priority' => 'high',
+                    'is_completed' => false,
+                ]);
+            } catch (\Throwable) {
+            }
+            $counts['agenda']++;
+        }
+
+        $summary = trim((string) ($data['daily_report_summary'] ?? ''));
+        if ($summary !== '') {
+            PersonalNote::create([
+                'user_id' => $userId,
+                'title' => trim((string) ($data['daily_report_title'] ?? '')) ?: ('Report Harian '.now()->translatedFormat('d M Y')),
+                'content' => $summary,
+                'category' => 'Report Harian',
+                'is_pinned' => false,
+                'is_archived' => false,
+                'color' => 'amber',
+            ]);
+            $counts['note']++;
+        }
+
+        return back()->with('success', "AI berhasil menyimpan: {$counts['done']} selesai, {$counts['todo']} rencana To-Do, {$counts['agenda']} jadwal meeting (+ alarm WA/Email), dan {$counts['note']} catatan report!");
+    }
+
+    /**
      * Simpan mood harian (Daily Check-in)
      */
     public function checkin(Request $request): RedirectResponse

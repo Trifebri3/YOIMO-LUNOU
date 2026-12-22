@@ -142,10 +142,22 @@ class LinkedInService
             'status' => 'draft',
         ]);
 
+        return $this->publishExistingPost($post);
+    }
+
+    /**
+     * Publish an existing UserLinkedinPost record via LinkedIn UGC API.
+     */
+    public function publishExistingPost(UserLinkedinPost $post): UserLinkedinPost
+    {
+        $user = $post->user;
+        $account = $user?->linkedinAccount;
+        $vis = $post->visibility ?: ($account?->default_visibility ?: 'PUBLIC');
+
         if (! $account || ! $account->isReadyForDirectPost()) {
             $post->update([
                 'status' => 'failed',
-                'error_message' => 'Akun LinkedIn belum terhubung (Access Token & Author URN diperlukan). Atur di Hub Konfigurasi.',
+                'error_message' => 'Akun LinkedIn belum terhubung (Login OAuth atau isi Access Token & Author URN di Hub Konfigurasi).',
             ]);
 
             return $post;
@@ -155,8 +167,9 @@ class LinkedInService
             ? $account->author_urn
             : 'urn:li:person:'.$account->author_urn;
 
+        $shareUrl = $post->share_url;
         $shareContent = [
-            'shareCommentary' => ['text' => $content],
+            'shareCommentary' => ['text' => $post->content],
             'shareMediaCategory' => ! empty($shareUrl) ? 'ARTICLE' : 'NONE',
         ];
 
