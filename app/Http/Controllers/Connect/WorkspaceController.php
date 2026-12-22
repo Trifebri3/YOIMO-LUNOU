@@ -13,8 +13,10 @@ use Illuminate\View\View;
 
 class WorkspaceController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
+        $user = $request->user();
+
         $workspaces = ConnectWorkspace::with(['externalProject', 'owner'])
             ->withCount(['revisions', 'tasks', 'contacts'])
             ->latest()
@@ -22,21 +24,42 @@ class WorkspaceController extends Controller
 
         $linkedProjectIds = $workspaces->pluck('external_project_id')->filter()->values()->all();
 
-        $activeProjects = Project::with('company:id,company_name')
+        $projectQuery = Project::with('company:id,company_name')
             ->where('is_archived', false)
-            ->orderBy('name')
-            ->get(['id', 'name', 'client_name', 'status', 'company_profile_id']);
+            ->orderBy('name');
+
+        if (! $user->isSuperAdmin()) {
+            $companyIds = $user->allCompanies()->pluck('id')->all();
+            $projectQuery->where(function ($q) use ($user, $companyIds) {
+                if (! empty($companyIds)) {
+                    $q->whereIn('company_profile_id', $companyIds);
+                }
+                $q->orWhere('created_by', $user->id)
+                    ->orWhere('team_matrix', 'like', '%"user_id":'.$user->id.'%')
+                    ->orWhere('team_matrix', 'like', '%"user_id":"'.$user->id.'"%');
+            });
+        }
+
+        $activeProjects = $projectQuery->get(['id', 'name', 'client_name', 'status', 'company_profile_id']);
+
+        $companies = $activeProjects
+            ->map(fn (Project $p) => $p->company)
+            ->filter()
+            ->unique('id')
+            ->sortBy('company_name')
+            ->values();
 
         $projectsForPicker = $activeProjects->map(fn (Project $p) => [
             'id' => $p->id,
             'name' => $p->name,
             'client' => $p->client_name ?: ($p->company?->company_name ?: 'Internal'),
-            'company' => $p->company?->company_name ?: '',
+            'company_id' => $p->company_profile_id ? (string) $p->company_profile_id : '',
+            'company' => $p->company?->company_name ?: 'Tanpa Unit',
             'status' => $p->status ?: 'Active',
             'linked' => in_array($p->id, $linkedProjectIds, true),
         ])->values();
 
-        return view('connect.workspaces.index', compact('workspaces', 'activeProjects', 'projectsForPicker'));
+        return view('connect.workspaces.index', compact('workspaces', 'activeProjects', 'projectsForPicker', 'companies'));
     }
 
     public function store(Request $request): RedirectResponse

@@ -12,6 +12,7 @@
              x-data="{
                 sourceType: 'yoin_project',
                 search: '',
+                selectedCompanyId: '',
                 selectedId: '',
                 selectedName: '',
                 workspaceName: '',
@@ -20,12 +21,14 @@
                 projects: @js($projectsForPicker),
                 get filteredProjects() {
                     const q = this.search.trim().toLowerCase();
-                    if (!q) return this.projects;
-                    return this.projects.filter(p =>
-                        p.name.toLowerCase().includes(q) ||
-                        p.client.toLowerCase().includes(q) ||
-                        p.company.toLowerCase().includes(q)
-                    );
+                    return this.projects.filter(p => {
+                        const matchCompany = !this.selectedCompanyId || String(p.company_id) === String(this.selectedCompanyId);
+                        const matchSearch = !q ||
+                            p.name.toLowerCase().includes(q) ||
+                            p.client.toLowerCase().includes(q) ||
+                            p.company.toLowerCase().includes(q);
+                        return matchCompany && matchSearch;
+                    });
                 },
                 pickProject(p) {
                     this.selectedId = p.id;
@@ -61,8 +64,18 @@
                     </button>
                 </div>
 
-                <!-- Searchable Project Picker (Replaces giant native dropdown!) -->
+                <!-- Searchable Project Picker with Unit/Company Filter -->
                 <div x-show="sourceType === 'yoin_project'" class="space-y-2.5">
+                    @if($companies->count() > 1)
+                        <select x-model="selectedCompanyId"
+                                class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-700 focus:bg-white focus:border-[#144D29]">
+                            <option value="">Semua Unit / Perusahaan ({{ $companies->count() }})</option>
+                            @foreach($companies as $comp)
+                                <option value="{{ $comp->id }}">{{ $comp->company_name }}</option>
+                            @endforeach
+                        </select>
+                    @endif
+
                     <div class="relative">
                         <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                         <input type="text" x-model="search" placeholder="Ketik nama project atau klien..."
