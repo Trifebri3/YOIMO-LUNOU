@@ -1,4 +1,5 @@
-<header class="bg-white border-b border-slate-200/80 h-16 flex items-center justify-between px-4 sm:px-6 shrink-0 sticky top-0 z-30 font-sans select-none">
+<header class="bg-white border-b border-slate-200/80 shrink-0 sticky top-0 z-30 font-sans select-none">
+<div class="h-14 sm:h-16 flex items-center justify-between px-4 sm:px-6">
 
     <!-- Left: Hamburger + Clean Page Title -->
     <div class="flex items-center gap-3 min-w-0">
@@ -117,6 +118,19 @@
             </div>
         </div>
     </div>
+</div>
+
+<!-- Mobile & Tablet 3-Hub Switcher Bar (Always visible on HP / iPad!) -->
+<div class="lg:hidden px-3 pb-2.5 pt-0.5 flex items-center gap-1.5 overflow-x-auto">
+    <div class="flex items-center bg-slate-100 p-1 rounded-full text-[11px] font-semibold flex-1 justify-between">
+        <a href="{{ route('user.dashboard') }}" class="flex-1 text-center px-2.5 py-1 rounded-full transition-colors {{ request()->routeIs('user.dashboard') ? 'bg-white text-indigo-700 shadow-2xs' : 'text-slate-500' }}">Pekerjaan</a>
+        <a href="{{ route('hub.operational') }}" class="flex-1 text-center px-2.5 py-1 rounded-full transition-colors {{ request()->routeIs('hub.operational*') ? 'bg-white text-emerald-700 shadow-2xs' : 'text-slate-500' }}">Operasional</a>
+        <a href="{{ route('hub.configuration') }}" class="flex-1 text-center px-2.5 py-1 rounded-full transition-colors {{ request()->routeIs('hub.configuration*') ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500' }}">Konfigurasi</a>
+    </div>
+    @if(Auth::user()->isManagement() || Auth::user()->isSuperAdmin())
+        <a href="{{ route('management.dashboard') }}" class="px-2.5 py-1.5 rounded-full bg-emerald-50 text-emerald-800 text-[11px] font-bold shrink-0">Pengelola</a>
+    @endif
+</div>
 </header>
 
 <script>
