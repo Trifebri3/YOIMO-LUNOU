@@ -28,14 +28,7 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        $role = $request->user()->role;
-
-        $targetRoute = match ($role) {
-            'superadmin' => 'superadmin.dashboard',
-            'management' => 'user.dashboard',
-            'finance' => 'user.dashboard',
-            default => 'user.dashboard',
-        };
+        $targetRoute = 'private.overview';
 
         $intended = session()->get('url.intended');
         if ($intended && (url($intended) === url('/') || url($intended) === url('/login'))) {

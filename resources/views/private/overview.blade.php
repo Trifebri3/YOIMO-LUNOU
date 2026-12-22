@@ -64,6 +64,148 @@
         </div>
     </div>
 
+    <!-- VOICE & KOLOM DESKRIPTIF AI HARIAN (Bilang Aja → AI Petakan ke To-Do, Kalender + Alarm WA/Email & Report) -->
+    <div class="bg-white border border-indigo-200/80 rounded-3xl p-5 sm:p-6 shadow-sm space-y-3.5"
+         x-data="{
+            story: '',
+            recording: false,
+            recognition: null,
+            loading: false,
+            error: '',
+            mapped: null,
+            copied: false,
+            toggleVoice() {
+                const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+                if (!SR) {
+                    this.error = 'Browser Anda belum mendukung input suara (gunakan Chrome / Edge).';
+                    return;
+                }
+                if (this.recording && this.recognition) {
+                    this.recognition.stop();
+                    this.recording = false;
+                    return;
+                }
+                this.error = '';
+                this.recognition = new SR();
+                this.recognition.lang = 'id-ID';
+                this.recognition.continuous = true;
+                this.recognition.interimResults = false;
+                this.recognition.onresult = (e) => {
+                    let t = '';
+                    for (let i = e.resultIndex; i < e.results.length; i++) {
+                        t += e.results[i][0].transcript + ' ';
+                    }
+                    this.story = (this.story ? this.story + ' ' : '') + t.trim();
+                };
+                this.recognition.onerror = () => { this.recording = false; };
+                this.recognition.onend = () => { this.recording = false; };
+                this.recognition.start();
+                this.recording = true;
+            },
+            async mapWithAI() {
+                if (!this.story.trim() || this.loading) return;
+                this.loading = true;
+                this.error = '';
+                try {
+                    const res = await fetch('{{ route('user.daily.ai-map') }}', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
+                        body: JSON.stringify({ story: this.story })
+                    });
+                    const data = await res.json();
+                    if (data.status && data.mapped) {
+                        this.mapped = data.mapped;
+                    } else {
+                        this.error = data.message || 'Gagal memetakan dengan AI. Pastikan API Key Gemini Anda sudah diisi di Hub Konfigurasi.';
+                    }
+                } catch (e) {
+                    this.error = 'Gagal menghubungi server AI.';
+                } finally {
+                    this.loading = false;
+                }
+            },
+            copyReport() {
+                if (!this.mapped) return;
+                navigator.clipboard?.writeText(this.mapped.daily_report_summary || '');
+                this.copied = true;
+                setTimeout(() => this.copied = false, 2000);
+            }
+         }">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <h2 class="text-sm font-bold text-slate-900">🎙️ Ceritakan Harimu — AI Petakan Otomatis</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Bicara atau ketik bebas (sudah selesai apa, rencana apa, jadwal meeting minggu depan) → AI langsung rapikan ke To-Do, Agenda + Alarm WA/Email, & Report.</p>
+            </div>
+            <button type="button" @click="toggleVoice()"
+                    :class="recording ? 'bg-rose-600 text-white animate-pulse' : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100'"
+                    class="px-4 py-2 rounded-full text-xs font-bold transition-colors cursor-pointer shrink-0">
+                <span x-text="recording ? '⏹ Stop Rekam Suara' : '🎙️ Bicara (Voice)'"></span>
+            </button>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5">
+            <textarea x-model="story" rows="2"
+                      placeholder='Contoh: "Hari ini saya sudah selesai revisi AGRONEX dan kirim laporan. Besok jam 10 rencana follow up Pak Hegi. Minggu depan Selasa jam 14:00 ada meeting sprint di Zoom."'
+                      class="flex-1 px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:border-indigo-500"></textarea>
+            <button type="button" @click="mapWithAI()" :disabled="loading"
+                    class="px-5 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer shrink-0 self-stretch sm:self-center">
+                <span x-text="loading ? 'Memetakan...' : '✨ Petakan AI'"></span>
+            </button>
+        </div>
+
+        <p x-show="error" x-text="error" class="text-xs text-rose-600 font-medium"></p>
+
+        <!-- Structured Preview -->
+        <div x-show="mapped" x-cloak class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                <div class="p-3 rounded-xl bg-white border border-slate-100">
+                    <div class="font-bold text-emerald-700 mb-1">✅ Sudah Selesai</div>
+                    <ul class="space-y-1 text-slate-700">
+                        <template x-for="(it, i) in (mapped?.completed_items || [])" :key="i">
+                            <li x-text="'• ' + it.title"></li>
+                        </template>
+                        <li x-show="!mapped?.completed_items?.length" class="text-slate-400 italic">Tidak ada</li>
+                    </ul>
+                </div>
+                <div class="p-3 rounded-xl bg-white border border-slate-100">
+                    <div class="font-bold text-indigo-700 mb-1">📝 Rencana To-Do</div>
+                    <ul class="space-y-1 text-slate-700">
+                        <template x-for="(td, i) in (mapped?.planned_todos || [])" :key="i">
+                            <li x-text="'• ' + td.title + (td.due_date ? ' (' + td.due_date + (td.due_time ? ' ' + td.due_time : '') + ')' : '')"></li>
+                        </template>
+                        <li x-show="!mapped?.planned_todos?.length" class="text-slate-400 italic">Tidak ada</li>
+                    </ul>
+                </div>
+                <div class="p-3 rounded-xl bg-white border border-slate-100">
+                    <div class="font-bold text-blue-700 mb-1">📅 Jadwal Meeting (+ Alarm)</div>
+                    <ul class="space-y-1 text-slate-700">
+                        <template x-for="(ag, i) in (mapped?.scheduled_agendas || [])" :key="i">
+                            <li x-text="'• ' + ag.title + ' (' + (ag.start_date || '') + ' ' + (ag.start_time || '') + ')'"></li>
+                        </template>
+                        <li x-show="!mapped?.scheduled_agendas?.length" class="text-slate-400 italic">Tidak ada</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200/70 text-xs">
+                <div class="flex items-center justify-between mb-1">
+                    <span class="font-bold text-amber-900" x-text="mapped?.daily_report_title || 'Report Harian'"></span>
+                    <button type="button" @click="copyReport()" class="text-[11px] font-bold text-amber-800 hover:underline cursor-pointer" x-text="copied ? '✓ Tersalin' : 'Salin Report'"></button>
+                </div>
+                <p class="text-slate-700 whitespace-pre-line" x-text="mapped?.daily_report_summary"></p>
+            </div>
+
+            <form action="{{ route('user.daily.ai-commit') }}" method="POST" class="flex justify-end gap-2">
+                @csrf
+                <input type="hidden" name="payload_json" :value="JSON.stringify(mapped)">
+                <button type="button" @click="mapped = null" class="px-4 py-2 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer">Batal</button>
+                <button type="submit" class="px-5 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
+                    Simpan Semua ke Agenda, To-Do & Catatan
+                </button>
+            </form>
+        </div>
+    </div>
+
     <!-- Quick Stat Cards (Contoh: 3 agenda hari ini · 2 email perlu dibalas · 1 reminder mendatang) -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
         <!-- Stat 1: Agenda Hari Ini -->

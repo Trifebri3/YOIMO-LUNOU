@@ -53,30 +53,14 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     if (Auth::check()) {
-        $role = Auth::user()->role;
-        $targetRoute = match ($role) {
-            'superadmin' => 'superadmin.dashboard',
-            'management' => 'user.dashboard',
-            'finance' => 'user.dashboard',
-            default => 'user.dashboard',
-        };
-
-        return redirect()->route($targetRoute);
+        return redirect()->route('private.overview');
     }
 
     return redirect()->route('login');
 });
 
 Route::middleware(['auth', 'verified'])->get('/dashboard', function () {
-    $role = Auth::user()->role;
-    $targetRoute = match ($role) {
-        'superadmin' => 'superadmin.dashboard',
-        'management' => 'user.dashboard',
-        'finance' => 'user.dashboard',
-        default => 'user.dashboard',
-    };
-
-    return redirect()->route($targetRoute);
+    return redirect()->route('private.overview');
 })->name('dashboard');
 
 // Portofolio Publik Perusahaan

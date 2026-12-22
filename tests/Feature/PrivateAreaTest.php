@@ -181,20 +181,24 @@ test('user can export personal data backup as JSON', function () {
     $response->assertHeader('content-type', 'application/json');
 });
 
-test('management and regular users both land on member dashboard after login', function () {
-    $manager = User::factory()->create([
-        'role' => 'management',
-        'email_verified_at' => now(),
-    ]);
+test('all roles land on private overview dashboard after login', function () {
+    foreach (['superadmin', 'management', 'user'] as $role) {
+        $actor = User::factory()->create([
+            'role' => $role,
+            'email_verified_at' => now(),
+        ]);
 
-    $this->post('/login', [
-        'email' => $manager->email,
-        'password' => 'password',
-    ])->assertRedirect(route('user.dashboard'));
+        $this->post('/login', [
+            'email' => $actor->email,
+            'password' => 'password',
+        ])->assertRedirect(route('private.overview'));
 
-    $this->actingAs($manager)
-        ->get(route('dashboard'))
-        ->assertRedirect(route('user.dashboard'));
+        $this->actingAs($actor)
+            ->get(route('dashboard'))
+            ->assertRedirect(route('private.overview'));
+
+        $this->post('/logout');
+    }
 });
 
 test('user can quickly record iphone-style daily todo, meeting agenda with alarm, and daily note from dashboard', function () {
