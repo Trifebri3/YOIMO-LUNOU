@@ -16,10 +16,11 @@ use Illuminate\View\View;
 class ConfigurationHubController extends Controller
 {
     public const GEMINI_MODELS = [
-        'gemini-2.5-flash' => 'Gemini 2.5 Flash (Cepat & Direkomendasikan)',
-        'gemini-2.5-pro' => 'Gemini 2.5 Pro (Analisis Mendalam)',
-        'gemini-2.0-flash' => 'Gemini 2.0 Flash (Stabil)',
-        'gemini-1.5-flash' => 'Gemini 1.5 Flash (Ringan)',
+        'gemini-3.5-flash-lite' => 'Gemini 3.5 Flash Lite (Cepat & Direkomendasikan)',
+        'gemini-3.5-flash' => 'Gemini 3.5 Flash (Seimbang)',
+        'gemini-3.5-pro' => 'Gemini 3.5 Pro (Analisis Mendalam)',
+        'gemini-2.5-flash' => 'Gemini 2.5 Flash (Legacy)',
+        'gemini-2.5-pro' => 'Gemini 2.5 Pro (Legacy)',
     ];
 
     public const PERSONA_TONES = [

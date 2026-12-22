@@ -46,10 +46,10 @@ PROMPT,
         'gemini' => [
             'base_url' => 'https://generativelanguage.googleapis.com',
             'models' => [
-                'gemini-3.6-flash' => 'Gemini 3.6 Flash',
+                'gemini-3.5-flash-lite' => 'Gemini 3.5 Flash Lite',
+                'gemini-3.5-flash' => 'Gemini 3.5 Flash',
+                'gemini-3.5-pro' => 'Gemini 3.5 Pro',
                 'gemini-2.5-flash' => 'Gemini 2.5 Flash',
-                'gemini-1.5-flash' => 'Gemini 1.5 Flash',
-                'gemini-1.5-pro' => 'Gemini 1.5 Pro',
             ],
         ],
 

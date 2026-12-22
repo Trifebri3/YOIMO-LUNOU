@@ -97,8 +97,22 @@ class GeminiProvider implements AIProviderInterface
                 $status = $response->status();
                 $errBody = $response->json();
                 $errMsg = $errBody['error']['message'] ?? ("HTTP {$status}: ".substr($response->body(), 0, 200));
-                Log::error('Gemini adapter error: ', ['status' => $status, 'error' => $errBody]);
-                throw new AIProviderException($errMsg, $status);
+
+                // Auto-fallback to gemini-3.5-flash-lite if the configured legacy model is deprecated for new users
+                if ($this->model !== 'gemini-3.5-flash-lite' && (str_contains($errMsg, 'no longer available') || str_contains($errMsg, 'is not found'))) {
+                    $fallbackUrl = rtrim($this->baseUrl, '/').'/v1beta/models/gemini-3.5-flash-lite:generateContent?key='.$this->apiKey;
+                    $retryRes = Http::withoutVerifying()->withHeaders(['Content-Type' => 'application/json'])->timeout(30)->post($fallbackUrl, $body);
+                    if ($retryRes->successful()) {
+                        $this->model = 'gemini-3.5-flash-lite';
+                        $response = $retryRes;
+                    } else {
+                        Log::error('Gemini adapter error: ', ['status' => $status, 'error' => $errBody]);
+                        throw new AIProviderException($errMsg, $status);
+                    }
+                } else {
+                    Log::error('Gemini adapter error: ', ['status' => $status, 'error' => $errBody]);
+                    throw new AIProviderException($errMsg, $status);
+                }
             }
 
             $data = $response->json();

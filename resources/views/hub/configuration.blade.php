@@ -116,7 +116,7 @@
                     <label class="text-xs font-semibold text-slate-600">Model Gemini</label>
                     <select name="model" required class="mt-1 w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl font-semibold focus:bg-white">
                         @foreach($geminiModels as $mKey => $mLabel)
-                            <option value="{{ $mKey }}" @selected(($geminiSetting?->model ?? 'gemini-2.5-flash') === $mKey)>{{ $mLabel }}</option>
+                            <option value="{{ $mKey }}" @selected(($geminiSetting?->model ?? 'gemini-3.5-flash-lite') === $mKey)>{{ $mLabel }}</option>
                         @endforeach
                     </select>
                 </div>
