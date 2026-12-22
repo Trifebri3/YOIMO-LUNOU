@@ -318,3 +318,19 @@ test('user with connect access can send direct chat to customer via whatsapp and
     expect(ConnectMessage::where('contact_id', $contact->id)->count())->toBe(2);
     Queue::assertPushed(SendConnectNotificationJob::class, 2);
 });
+
+test('fonnte webhook parses raw json body even without application json content type header', function () {
+    Queue::fake();
+
+    $rawJson = json_encode([
+        'device' => '6285862319524',
+        'sender' => '6281299001122',
+        'message' => '/digiservice',
+        'name' => 'Tester Raw',
+        'inboxid' => 'raw-json-1',
+    ]);
+
+    $this->call('POST', '/api/webhook/fonnte', [], [], [], ['CONTENT_TYPE' => 'text/plain'], $rawJson)
+        ->assertSuccessful()
+        ->assertJson(['status' => true, 'step' => 'awaiting_menu', 'replied' => true]);
+});

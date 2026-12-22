@@ -33,6 +33,13 @@ class FonnteWebhookController extends Controller
         }
 
         $payload = $request->all();
+        if (empty($payload['sender']) && empty($payload['pengirim'])) {
+            $rawDecoded = json_decode($request->getContent(), true);
+            if (is_array($rawDecoded)) {
+                $payload = array_merge($payload, $rawDecoded);
+            }
+        }
+
         $sender = (string) ($payload['sender'] ?? $payload['pengirim'] ?? '');
         $message = (string) ($payload['message'] ?? $payload['text'] ?? $payload['pesan'] ?? '');
         $senderName = $payload['name'] ?? $payload['nama'] ?? null;
