@@ -160,6 +160,15 @@
                 @endif
             </a>
 
+            <a href="{{ route('hub.linkedin.index') }}"
+               class="flex items-center justify-between px-3 py-2 rounded-full text-[13px] font-semibold transition-colors {{ request()->routeIs('hub.linkedin.*') ? 'bg-blue-50 text-blue-700' : 'text-slate-700 hover:bg-slate-100' }}">
+                <span class="flex items-center gap-3">
+                    <svg class="w-4 h-4 {{ request()->routeIs('hub.linkedin.*') ? 'text-blue-600' : 'text-blue-500' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+                    <span>Posting LinkedIn</span>
+                </span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700">AI</span>
+            </a>
+
             @if($user->canAccessConnect())
                 <a href="{{ route('connect.dashboard') }}"
                    class="flex items-center justify-between px-3 py-2 rounded-full text-[13px] font-semibold transition-colors {{ request()->routeIs('connect.*') ? 'bg-[#144D29] text-white' : 'text-[#144D29] hover:bg-emerald-50' }}">

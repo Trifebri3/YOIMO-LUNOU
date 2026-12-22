@@ -13,6 +13,7 @@ use App\Http\Controllers\Connect\TemplateController as ConnectTemplateController
 use App\Http\Controllers\Connect\WorkspaceController as ConnectWorkspaceController;
 use App\Http\Controllers\Finance\DashboardController as FinanceDashboard;
 use App\Http\Controllers\Hub\ConfigurationHubController;
+use App\Http\Controllers\Hub\LinkedInStudioController;
 use App\Http\Controllers\Hub\OperationalHubController;
 use App\Http\Controllers\Management\ActivityLogController as ManagementActivityLogController;
 use App\Http\Controllers\Management\AgendaController as ManagementAgendaController;
@@ -432,6 +433,14 @@ Route::middleware(['auth', 'verified'])
         Route::post('/operasional/linkedin/{post}/publish-now', [OperationalHubController::class, 'publishNow'])->name('operational.linkedin.publish-now');
         Route::delete('/operasional/linkedin/{post}', [OperationalHubController::class, 'destroyLinkedInPost'])->name('operational.linkedin.destroy');
         Route::post('/operasional/linkedin/generate-ai', [OperationalHubController::class, 'generateLinkedInDraft'])->name('operational.linkedin.generate-ai');
+
+        // Dedicated Posting LinkedIn Studio (PortoPulse-style Karya, AI Voice, Data & Kanvas, Auto-Post)
+        Route::get('/linkedin', [LinkedInStudioController::class, 'index'])->name('linkedin.index');
+        Route::post('/linkedin/works', [LinkedInStudioController::class, 'storeWork'])->name('linkedin.works.store');
+        Route::delete('/linkedin/works/{work}', [LinkedInStudioController::class, 'destroyWork'])->name('linkedin.works.destroy');
+        Route::post('/linkedin/works/ai-map', [LinkedInStudioController::class, 'aiMapWork'])->name('linkedin.works.ai-map');
+        Route::post('/linkedin/works/{work}/ai-draft', [LinkedInStudioController::class, 'aiDraftFromWork'])->name('linkedin.works.ai-draft');
+        Route::get('/linkedin/works/export-csv', [LinkedInStudioController::class, 'exportCsv'])->name('linkedin.works.export-csv');
 
         // Hub Konfigurasi (Gemini AI Studio + Persona Pribadi, Akun LinkedIn, & Profil WA Alarm)
         Route::get('/konfigurasi', [ConfigurationHubController::class, 'index'])->name('configuration');

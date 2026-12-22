@@ -8,6 +8,7 @@ use App\Models\PersonalTask;
 use App\Models\User;
 use App\Models\UserLinkedinAccount;
 use App\Models\UserLinkedinPost;
+use App\Models\UserPortfolioWork;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -176,4 +177,30 @@ test('ai daily commit saves completed tasks, planned todos, scheduled meeting ag
     expect(PersonalAgenda::where('user_id', $this->member->id)->where('title', 'Meeting Sprint Tim YOIN')->exists())->toBeTrue();
     expect(PersonalReminder::where('user_id', $this->member->id)->count())->toBe(2);
     expect(PersonalNote::where('user_id', $this->member->id)->where('title', 'Report Harian 23 Des 2026')->exists())->toBeTrue();
+});
+
+test('user can use dedicated posting linkedin studio to add works, view 6 categories, and export csv', function () {
+    $this->actingAs($this->member)
+        ->get(route('hub.linkedin.index'))
+        ->assertSuccessful()
+        ->assertSee('Catat Cepat (AI / Suara)')
+        ->assertSee('Real Project & Startup');
+
+    $this->actingAs($this->member)
+        ->post(route('hub.linkedin.works.store'), [
+            'category' => 'real_startup',
+            'title' => 'KasirFlow SaaS — Multi-Outlet POS',
+            'organization' => 'KasirFlow Startup',
+            'role_title' => 'Co-Founder & Tech Lead',
+            'description' => 'Mengarsiteki SaaS PWA untuk 18 outlet aktif.',
+            'impact_metrics' => '18 outlet aktif | 12.000+ transaksi/bulan',
+            'skills' => 'Laravel, Tailwind, AI',
+        ])
+        ->assertRedirect();
+
+    expect(UserPortfolioWork::where('user_id', $this->member->id)->where('title', 'KasirFlow SaaS — Multi-Outlet POS')->exists())->toBeTrue();
+
+    $this->actingAs($this->member)
+        ->get(route('hub.linkedin.works.export-csv'))
+        ->assertSuccessful();
 });
