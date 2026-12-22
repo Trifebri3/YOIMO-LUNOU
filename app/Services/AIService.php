@@ -198,13 +198,20 @@ class AIService
     }
 
     /**
-     * Sisipkan persona AI pribadi milik user ke system prompt jika sudah dikonfigurasi.
+     * Sisipkan acuan budaya global YOIN dan persona AI pribadi milik user ke system prompt.
      *
      * @param  array<string, mixed>  $payload
      * @return array<string, mixed>
      */
     protected function applyPersonalPersona(array $payload, AISetting $setting): array
     {
+        $blocks = [];
+
+        $globalCulture = trim((string) config('ai.global_culture_prompt', ''));
+        if ($globalCulture !== '') {
+            $blocks[] = $globalCulture;
+        }
+
         $extra = $setting->settings ?? [];
         $personaLines = [];
 
@@ -221,16 +228,18 @@ class AIService
             $personaLines[] = 'Instruksi khusus pengguna: '.$extra['persona_instructions'];
         }
 
-        if (empty($personaLines)) {
-            return $payload;
+        if (! empty($personaLines)) {
+            $blocks[] = "[Persona AI Pribadi Pengguna]\n".implode("\n", $personaLines);
         }
 
-        $personaBlock = "[Persona AI Pribadi Pengguna]\n".implode("\n", $personaLines);
         $existingSystem = trim((string) ($payload['system'] ?? ''));
+        if ($existingSystem !== '') {
+            $blocks[] = $existingSystem;
+        }
 
-        $payload['system'] = $existingSystem !== ''
-            ? $existingSystem."\n\n".$personaBlock
-            : $personaBlock;
+        if (! empty($blocks)) {
+            $payload['system'] = implode("\n\n", $blocks);
+        }
 
         return $payload;
     }
