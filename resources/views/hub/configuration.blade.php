@@ -39,7 +39,7 @@
             ✨ Gemini AI Studio & Persona
         </button>
         <button type="button" @click="tab = 'linkedin'"
-                :class="tab === 'linkedin' ? 'bg-[#0A66C2] text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'"
+                :class="tab === 'linkedin' ? 'bg-blue-600 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'"
                 class="px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer">
             💼 Koneksi Akun LinkedIn
         </button>
@@ -178,7 +178,7 @@
             </div>
 
             <div class="p-4 rounded-xl bg-blue-50/60 border border-blue-200/70 space-y-3">
-                <div class="text-xs font-bold text-[#0A66C2]">OAuth 2.0 LinkedIn Pribadi (Disimpan Per Akun di Database — Tanpa .env)</div>
+                <div class="text-xs font-bold text-blue-700">OAuth 2.0 LinkedIn Pribadi (Disimpan Per Akun di Database — Tanpa .env)</div>
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <div>
                         <label class="text-[11px] font-semibold text-slate-600">Client ID LinkedIn Anda</label>
@@ -206,11 +206,11 @@
                     || (! empty(config('services.linkedin.client_id')) && ! empty(config('services.linkedin.client_secret')));
             @endphp
             <div class="flex flex-wrap items-center gap-3 pt-1">
-                <button type="submit" class="px-5 py-2.5 rounded-full bg-[#0A66C2] hover:bg-[#004182] text-white text-xs font-bold cursor-pointer">
+                <button type="submit" class="px-5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm cursor-pointer">
                     Simpan Konfigurasi LinkedIn
                 </button>
                 @if($hasOAuthReady)
-                    <a href="{{ route('hub.configuration.linkedin.oauth') }}" class="px-4 py-2.5 rounded-full bg-blue-50 text-[#0A66C2] text-xs font-bold hover:bg-blue-100">
+                    <a href="{{ route('hub.configuration.linkedin.oauth') }}" class="px-4 py-2.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold hover:bg-blue-100">
                         Login & Hubungkan Akun LinkedIn Saya →
                     </a>
                 @endif

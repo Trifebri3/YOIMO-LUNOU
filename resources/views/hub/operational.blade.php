@@ -10,7 +10,7 @@
             <span>{{ session('success') }}</span>
             @if(session('linkedin_quick_share_url'))
                 <a href="{{ session('linkedin_quick_share_url') }}" target="_blank"
-                   class="px-3.5 py-1.5 rounded-full bg-[#0A66C2] hover:bg-[#004182] text-white text-xs font-bold">
+                   class="px-3.5 py-1.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">
                     Buka & Bagikan di LinkedIn →
                 </a>
             @endif
@@ -125,7 +125,7 @@
                         <h2 class="text-sm font-bold text-slate-900">LinkedIn AI Studio (Voice · Deskriptif · Jadwal)</h2>
                         <p class="text-[11px] text-slate-400">Pilih project/pekerjaan YOIMO atau kategori bebas, rekam suara/cerita, lalu rapikan dengan Gemini AI.</p>
                     </div>
-                    <a href="{{ route('hub.configuration') }}" class="text-xs font-semibold text-[#0A66C2] hover:underline">
+                    <a href="{{ route('hub.configuration') }}" class="text-xs font-semibold text-blue-700 hover:underline">
                         {{ $linkedinAccount?->isReadyForDirectPost() ? '✓ Akun LinkedIn Terhubung' : '⚙️ Login LinkedIn' }}
                     </a>
                 </div>
@@ -138,12 +138,12 @@
                     <!-- Mode Switcher (2 LinkedIn Modes) -->
                     <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl text-xs font-semibold">
                         <button type="button" @click="mode = 'quick_share'"
-                                :class="mode === 'quick_share' ? 'bg-white text-[#0A66C2] shadow-2xs' : 'text-slate-500'"
+                                :class="mode === 'quick_share' ? 'bg-white text-blue-700 shadow-2xs' : 'text-slate-500'"
                                 class="py-2 rounded-lg transition-all cursor-pointer">
                             1. Share Cepat (Seperti Sekarang)
                         </button>
                         <button type="button" @click="mode = 'direct_api'"
-                                :class="mode === 'direct_api' ? 'bg-white text-[#0A66C2] shadow-2xs' : 'text-slate-500'"
+                                :class="mode === 'direct_api' ? 'bg-white text-blue-700 shadow-2xs' : 'text-slate-500'"
                                 class="py-2 rounded-lg transition-all cursor-pointer">
                             2. Post Langsung ke Akun LinkedIn
                         </button>
@@ -238,7 +238,7 @@
                     <!-- Publish Now vs Schedule vs Draft -->
                     <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 space-y-2.5">
                         <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
-                            <button type="button" @click="actionType = 'now'" :class="actionType === 'now' ? 'bg-[#0A66C2] text-white' : 'bg-white text-slate-600 border border-slate-200'" class="px-3 py-1.5 rounded-full cursor-pointer">Posting Sekarang</button>
+                            <button type="button" @click="actionType = 'now'" :class="actionType === 'now' ? 'bg-blue-600 text-white' : 'bg-white text-slate-600 border border-slate-200'" class="px-3 py-1.5 rounded-full cursor-pointer">Posting Sekarang</button>
                             <button type="button" @click="actionType = 'schedule'" :class="actionType === 'schedule' ? 'bg-amber-500 text-white' : 'bg-white text-slate-600 border border-slate-200'" class="px-3 py-1.5 rounded-full cursor-pointer">📅 Jadwalkan</button>
                             <button type="button" @click="actionType = 'draft'" :class="actionType === 'draft' ? 'bg-slate-800 text-white' : 'bg-white text-slate-600 border border-slate-200'" class="px-3 py-1.5 rounded-full cursor-pointer">Simpan Draft</button>
                         </div>
@@ -249,7 +249,7 @@
                     </div>
 
                     <div class="flex justify-end">
-                        <button type="submit" class="px-5 py-2.5 rounded-full bg-[#0A66C2] hover:bg-[#004182] text-white text-xs font-bold transition-colors cursor-pointer">
+                        <button type="submit" class="px-5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors cursor-pointer">
                             <span x-text="actionType === 'schedule' ? 'Jadwalkan Postingan' : (actionType === 'draft' ? 'Simpan ke Tracker' : (mode === 'direct_api' ? 'Publikasikan ke LinkedIn' : 'Siapkan & Buka Share LinkedIn'))"></span>
                         </button>
                     </div>
@@ -310,7 +310,7 @@
                                 @if(in_array($post->status, ['scheduled', 'draft', 'failed'], true))
                                     <form action="{{ route('hub.operational.linkedin.publish-now', $post) }}" method="POST">
                                         @csrf
-                                        <button type="submit" class="px-3 py-1 rounded-full bg-[#0A66C2] text-white text-[11px] font-bold cursor-pointer">Tayangkan</button>
+                                        <button type="submit" class="px-3 py-1 rounded-full bg-blue-600 text-white text-[11px] font-bold cursor-pointer">Tayangkan</button>
                                     </form>
                                 @endif
                                 <form action="{{ route('hub.operational.linkedin.destroy', $post) }}" method="POST" onsubmit="return confirm('Hapus postingan ini?')">
