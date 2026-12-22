@@ -201,13 +201,17 @@
                 </div>
             </div>
 
+            @php
+                $hasOAuthReady = (! empty($linkedinAccount->client_id) && ! empty($linkedinAccount->client_secret))
+                    || (! empty(config('services.linkedin.client_id')) && ! empty(config('services.linkedin.client_secret')));
+            @endphp
             <div class="flex flex-wrap items-center gap-3 pt-1">
                 <button type="submit" class="px-5 py-2.5 rounded-full bg-[#0A66C2] hover:bg-[#004182] text-white text-xs font-bold cursor-pointer">
                     Simpan Konfigurasi LinkedIn
                 </button>
-                @if($linkedinAccount->client_id && $linkedinAccount->client_secret)
+                @if($hasOAuthReady)
                     <a href="{{ route('hub.configuration.linkedin.oauth') }}" class="px-4 py-2.5 rounded-full bg-blue-50 text-[#0A66C2] text-xs font-bold hover:bg-blue-100">
-                        Hubungkan via OAuth LinkedIn →
+                        Login & Hubungkan Akun LinkedIn Saya →
                     </a>
                 @endif
             </div>

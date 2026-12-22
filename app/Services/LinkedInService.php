@@ -24,13 +24,28 @@ class LinkedInService
     }
 
     /**
-     * Build OAuth 2.0 Authorization URL for user's own LinkedIn App credentials.
+     * Resolve effective OAuth credentials (per-user custom app first, fallback to global YOIMO LinkedIn App).
+     *
+     * @return array{client_id: string, client_secret: string}
      */
-    public function buildOAuthUrl(UserLinkedinAccount $account, string $redirectUri, string $state): string
+    public function resolveOAuthCredentials(?UserLinkedinAccount $account = null): array
     {
+        return [
+            'client_id' => trim((string) ($account?->client_id ?: config('services.linkedin.client_id', ''))),
+            'client_secret' => trim((string) ($account?->client_secret ?: config('services.linkedin.client_secret', ''))),
+        ];
+    }
+
+    /**
+     * Build OAuth 2.0 Authorization URL so each user can log in with their own LinkedIn account.
+     */
+    public function buildOAuthUrl(?UserLinkedinAccount $account, string $redirectUri, string $state): string
+    {
+        $creds = $this->resolveOAuthCredentials($account);
+
         $query = http_build_query([
             'response_type' => 'code',
-            'client_id' => $account->client_id,
+            'client_id' => $creds['client_id'],
             'redirect_uri' => $redirectUri,
             'state' => $state,
             'scope' => 'openid profile w_member_social',
@@ -46,13 +61,15 @@ class LinkedInService
      */
     public function completeOAuth(UserLinkedinAccount $account, string $code, string $redirectUri): array
     {
+        $creds = $this->resolveOAuthCredentials($account);
+
         try {
             $tokenRes = Http::asForm()->timeout(20)->post('https://www.linkedin.com/oauth/v2/accessToken', [
                 'grant_type' => 'authorization_code',
                 'code' => $code,
                 'redirect_uri' => $redirectUri,
-                'client_id' => $account->client_id,
-                'client_secret' => $account->client_secret,
+                'client_id' => $creds['client_id'],
+                'client_secret' => $creds['client_secret'],
             ]);
 
             if (! $tokenRes->successful() || empty($tokenRes->json('access_token'))) {

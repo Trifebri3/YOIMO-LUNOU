@@ -188,9 +188,11 @@ class ConfigurationHubController extends Controller
 
     public function startLinkedinOAuth(Request $request): RedirectResponse
     {
-        $account = $request->user()->linkedinAccount;
-        if (! $account || empty($account->client_id) || empty($account->client_secret)) {
-            return back()->with('error', 'Simpan LinkedIn Client ID & Client Secret terlebih dahulu sebelum menghubungkan via OAuth.');
+        $account = UserLinkedinAccount::firstOrCreate(['user_id' => $request->user()->id]);
+        $creds = $this->linkedIn->resolveOAuthCredentials($account);
+
+        if ($creds['client_id'] === '' || $creds['client_secret'] === '') {
+            return back()->with('error', 'Client ID & Client Secret LinkedIn belum diset (bisa diisi di form bawah atau di .env server oleh Admin).');
         }
 
         $state = Str::random(32);
@@ -213,11 +215,7 @@ class ConfigurationHubController extends Controller
             return redirect()->route('hub.configuration')->with('error', 'Otorisasi LinkedIn dibatalkan atau gagal.');
         }
 
-        $account = $request->user()->linkedinAccount;
-        if (! $account) {
-            return redirect()->route('hub.configuration')->with('error', 'Konfigurasi LinkedIn tidak ditemukan.');
-        }
-
+        $account = UserLinkedinAccount::firstOrCreate(['user_id' => $request->user()->id]);
         $result = $this->linkedIn->completeOAuth($account, $code, route('hub.configuration.linkedin.callback'));
 
         return redirect()->route('hub.configuration')->with($result['ok'] ? 'success' : 'error', $result['message']);
