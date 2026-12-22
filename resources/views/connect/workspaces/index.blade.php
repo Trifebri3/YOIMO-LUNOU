@@ -20,12 +20,12 @@
                 projects: @js($projectsForPicker),
                 get filteredProjects() {
                     const q = this.search.trim().toLowerCase();
-                    if (!q) return this.projects.slice(0, 12);
+                    if (!q) return this.projects;
                     return this.projects.filter(p =>
                         p.name.toLowerCase().includes(q) ||
                         p.client.toLowerCase().includes(q) ||
                         p.company.toLowerCase().includes(q)
-                    ).slice(0, 15);
+                    );
                 },
                 pickProject(p) {
                     this.selectedId = p.id;
@@ -79,7 +79,10 @@
                     </div>
 
                     <!-- Instant Filtered Project List -->
-                    <div class="max-h-56 overflow-y-auto border border-slate-200/80 rounded-xl divide-y divide-slate-100 bg-white">
+                    <div class="flex items-center justify-between text-[11px] text-slate-400 px-1">
+                        <span>Menampilkan <strong class="text-slate-600" x-text="filteredProjects.length"></strong> dari <strong class="text-slate-600" x-text="projects.length"></strong> project</span>
+                    </div>
+                    <div class="max-h-72 overflow-y-auto border border-slate-200/80 rounded-xl divide-y divide-slate-100 bg-white">
                         <template x-for="p in filteredProjects" :key="p.id">
                             <button type="button" @click="pickProject(p)"
                                     :class="String(selectedId) === String(p.id) ? 'bg-emerald-50/80' : 'hover:bg-slate-50'"
