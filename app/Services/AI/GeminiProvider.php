@@ -18,9 +18,10 @@ class GeminiProvider implements AIProviderInterface
 
     public function __construct(string $apiKey, string $model, ?string $baseUrl = null)
     {
-        $this->apiKey = $apiKey;
-        $this->model = $model;
-        $this->baseUrl = $baseUrl ?: config('ai.providers.gemini.base_url', 'https://generativelanguage.googleapis.com');
+        $this->apiKey = trim($apiKey);
+        $this->model = trim($model);
+        $resolvedBase = $baseUrl ?: config('ai.providers.gemini.base_url', 'https://generativelanguage.googleapis.com');
+        $this->baseUrl = preg_replace('#/v1(beta)?$#i', '', rtrim(trim($resolvedBase), '/')) ?: 'https://generativelanguage.googleapis.com';
     }
 
     public function chat(array $payload): AIResponse
@@ -95,7 +96,7 @@ class GeminiProvider implements AIProviderInterface
             if ($response->failed()) {
                 $status = $response->status();
                 $errBody = $response->json();
-                $errMsg = $errBody['error']['message'] ?? 'Gemini API request failed.';
+                $errMsg = $errBody['error']['message'] ?? ("HTTP {$status}: ".substr($response->body(), 0, 200));
                 Log::error('Gemini adapter error: ', ['status' => $status, 'error' => $errBody]);
                 throw new AIProviderException($errMsg, $status);
             }

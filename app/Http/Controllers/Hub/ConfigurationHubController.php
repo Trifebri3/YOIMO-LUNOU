@@ -94,7 +94,7 @@ class ConfigurationHubController extends Controller
             $updateData = [
                 'name' => 'Gemini AI Studio — '.$user->name,
                 'model' => $validated['model'],
-                'base_url' => 'https://generativelanguage.googleapis.com/v1beta',
+                'base_url' => 'https://generativelanguage.googleapis.com',
                 'is_active' => true,
                 'settings' => $extraSettings,
             ];
@@ -111,7 +111,7 @@ class ConfigurationHubController extends Controller
                 'name' => 'Gemini AI Studio — '.$user->name,
                 'api_key' => $apiKeyInput,
                 'model' => $validated['model'],
-                'base_url' => 'https://generativelanguage.googleapis.com/v1beta',
+                'base_url' => 'https://generativelanguage.googleapis.com',
                 'is_active' => true,
                 'settings' => $extraSettings,
             ]);
