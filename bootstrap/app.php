@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureConnectAccess;
 use App\Http\Middleware\RoleMiddleware;
 use App\Http\Middleware\UpdateUserLastSeen;
 use Illuminate\Console\Scheduling\Schedule;
@@ -11,11 +12,13 @@ use Illuminate\Session\TokenMismatchException;
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
     ->withSchedule(function (Schedule $schedule): void {
         $schedule->command('send:deadline-reminders')->dailyAt('08:00');
+        $schedule->command('connect:send-reminders')->dailyAt('08:30');
     })
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');
@@ -26,6 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Daftarkan alias middleware role di sini
         $middleware->alias([
             'role' => RoleMiddleware::class,
+            'connect.access' => EnsureConnectAccess::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

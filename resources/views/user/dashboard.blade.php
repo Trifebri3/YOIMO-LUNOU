@@ -27,62 +27,52 @@
         }
     </style>
 
-    <!-- 1. Hero Banner: Profil & Indikator Produktivitas -->
-    <div class="bg-gradient-to-r from-indigo-50 via-purple-50/50 to-indigo-50 border border-indigo-100/70 rounded-3xl p-6 sm:p-8 text-slate-800 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-        <div class="space-y-2">
-            <div class="flex items-center gap-2">
-                <span class="px-3 py-1 bg-indigo-100 border border-indigo-200 rounded-xl text-[10px] font-black uppercase tracking-wider text-indigo-700">
-                    Pusat Informasi & Kerja
-                </span>
-                <span class="text-xs text-slate-500">• {{ Auth::user()->position ?? 'Team Member' }}</span>
-            </div>
-            <h1 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">Halo, {{ Auth::user()->name }}!</h1>
-            <p class="text-xs text-slate-600 max-w-xl leading-relaxed">
-                Pantau seluruh tugas aktif, agenda tim yang mengundang Anda, dan tenggat waktu mendatang di satu tempat.
+    <!-- 1. Calm Google-Style Welcome Bar -->
+    <div class="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div class="space-y-1">
+            <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Halo, {{ Auth::user()->name }}</h1>
+            <p class="text-xs text-slate-500">
+                {{ now()->translatedFormat('l, d F Y') }} · {{ Auth::user()->position ?? 'Team Member' }} —
+                @if($completionRate == 100)
+                    Semua tugas selesai dikerjakan!
+                @elseif($completionRate >= 75)
+                    Selangkah lagi menuju selesai semua!
+                @elseif($completionRate >= 50)
+                    Progres bagus, teruskan fokusmu!
+                @elseif($completionRate > 0)
+                    Tetap fokus, selesaikan satu per satu.
+                @else
+                    Siap memulai hari? Pilih tugas pertamamu di bawah.
+                @endif
             </p>
-            <div class="pt-2">
-                <span class="text-xs bg-white border border-indigo-100/80 text-indigo-900 px-3 py-1.5 rounded-xl font-bold inline-block shadow-xs">
-                    @if($completionRate == 100)
-                        Luar biasa! Semua tugas selesai dikerjakan!
-                    @elseif($completionRate >= 75)
-                        Keren sekali! Selangkah lagi menuju sempurna!
-                    @elseif($completionRate >= 50)
-                        Progres yang bagus! Teruskan semangat kerjamu!
-                    @elseif($completionRate > 0)
-                        Setiap langkah kecil membawamu lebih dekat! Tetap fokus!
-                    @else
-                        Mari mulai hari dengan penuh semangat! Ambil tugas pertamamu!
-                    @endif
-                </span>
-            </div>
         </div>
 
-        <!-- Indikator Produktivitas & Completion Rate -->
-        <div class="flex items-center gap-4 bg-white/90 border border-indigo-100/60 p-4 rounded-2xl shrink-0 shadow-sm">
-            <div class="text-center">
-                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">RATE PENYELESAIAN</span>
-                <span class="text-2xl font-black text-indigo-600 block mt-0.5">{{ $completionRate }}%</span>
+        <!-- Compact Stats -->
+        <div class="flex items-center gap-5 shrink-0">
+            <div class="text-right">
+                <span class="text-[11px] font-medium text-slate-400 block">Penyelesaian</span>
+                <span class="text-xl font-bold text-indigo-600">{{ $completionRate }}%</span>
             </div>
-            <div class="w-px h-10 bg-slate-200"></div>
-            <div class="text-center">
-                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">TOTAL TUGAS SAYA</span>
-                <span class="text-2xl font-black text-purple-600 block mt-0.5">{{ $totalAssigned }}</span>
+            <div class="w-px h-8 bg-slate-200"></div>
+            <div class="text-right">
+                <span class="text-[11px] font-medium text-slate-400 block">Total Tugas</span>
+                <span class="text-xl font-bold text-slate-800">{{ $totalAssigned }}</span>
             </div>
         </div>
     </div>
 
-    <!-- MAIN VIEW SWITCHER TABS (Clean and emoji-free) -->
-    <div class="flex flex-wrap border-b border-slate-200 justify-between items-center pr-2 gap-2">
-        <div class="flex">
-            <button onclick="switchDashboardTab('work')" id="dashboard-tab-work-btn" class="px-6 py-3.5 border-b-2 border-indigo-600 text-indigo-755 font-black text-sm transition-all focus:outline-none cursor-pointer">
+    <!-- MAIN VIEW SWITCHER TABS (Clean Google-Style Underline Tabs) -->
+    <div class="flex flex-wrap border-b border-slate-200 justify-between items-center gap-2">
+        <div class="flex gap-1">
+            <button onclick="switchDashboardTab('work')" id="dashboard-tab-work-btn" class="px-5 py-3 border-b-2 border-indigo-600 text-indigo-700 font-semibold text-sm transition-colors focus:outline-none cursor-pointer">
                 Pusat Kerja
             </button>
-            <button onclick="switchDashboardTab('wellbeing')" id="dashboard-tab-wellbeing-btn" class="px-6 py-3.5 border-b-2 border-transparent text-slate-500 font-bold hover:text-slate-800 text-sm transition-all focus:outline-none flex items-center gap-1.5 cursor-pointer">
+            <button onclick="switchDashboardTab('wellbeing')" id="dashboard-tab-wellbeing-btn" class="px-5 py-3 border-b-2 border-transparent text-slate-500 font-medium hover:text-slate-800 text-sm transition-colors focus:outline-none flex items-center gap-1.5 cursor-pointer">
                 Ruang Pemulihan & Refleksi
             </button>
         </div>
-        <button type="button" onclick="startGuidedTour()" id="start-tour-btn" class="px-4 py-2 bg-gradient-to-r from-indigo-600 to-indigo-750 hover:from-indigo-700 hover:to-indigo-850 text-white text-xs font-black rounded-xl shadow transition-all cursor-pointer flex items-center gap-2">
-            Panduan Fitur Interaktif
+        <button type="button" onclick="startGuidedTour()" id="start-tour-btn" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-semibold rounded-full transition-colors cursor-pointer">
+            Panduan Fitur
         </button>
     </div>
 

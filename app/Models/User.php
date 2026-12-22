@@ -176,4 +176,27 @@ class User extends Authenticatable
     {
         return $this->hasMany(PersonalExpense::class, 'user_id');
     }
+
+    public function connectAccess()
+    {
+        return $this->hasOne(ConnectFeatureAccess::class, 'user_id');
+    }
+
+    public function canAccessConnect(): bool
+    {
+        if ($this->isSuperAdmin()) {
+            return true;
+        }
+
+        return (bool) $this->connectAccess?->is_enabled;
+    }
+
+    public function isConnectAdmin(): bool
+    {
+        if ($this->isSuperAdmin()) {
+            return true;
+        }
+
+        return (bool) $this->connectAccess?->isFeatureAdmin();
+    }
 }

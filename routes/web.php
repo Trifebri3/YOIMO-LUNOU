@@ -3,6 +3,14 @@
 use App\Http\Controllers\ChatbotController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\ClientPortalController;
+use App\Http\Controllers\Connect\ContactController as ConnectContactController;
+use App\Http\Controllers\Connect\DashboardController as ConnectDashboardController;
+use App\Http\Controllers\Connect\NotificationLogController as ConnectNotificationLogController;
+use App\Http\Controllers\Connect\RevisionController as ConnectRevisionController;
+use App\Http\Controllers\Connect\SettingsAndTestingController as ConnectSettingsController;
+use App\Http\Controllers\Connect\TaskController as ConnectTaskController;
+use App\Http\Controllers\Connect\TemplateController as ConnectTemplateController;
+use App\Http\Controllers\Connect\WorkspaceController as ConnectWorkspaceController;
 use App\Http\Controllers\Finance\DashboardController as FinanceDashboard;
 use App\Http\Controllers\Management\ActivityLogController as ManagementActivityLogController;
 use App\Http\Controllers\Management\AgendaController as ManagementAgendaController;
@@ -367,6 +375,58 @@ Route::middleware(['auth', 'verified'])
         // Pengaturan Privat
         Route::get('/settings', [PrivateSettingsController::class, 'index'])->name('settings.index');
         Route::get('/settings/export', [PrivateSettingsController::class, 'exportData'])->name('settings.export');
+    });
+
+// 6. YOIN Connect — Independent Internal Communication & Revision Management Module
+Route::middleware(['auth', 'verified', 'connect.access'])
+    ->prefix('connect')
+    ->name('connect.')
+    ->group(function () {
+        Route::get('/', [ConnectDashboardController::class, 'index'])->name('dashboard');
+        Route::get('/activity-logs', [ConnectDashboardController::class, 'activityLogs'])->name('activity-logs.index');
+
+        // Workspaces & Hybrid Active YOIN Projects
+        Route::get('/workspaces', [ConnectWorkspaceController::class, 'index'])->name('workspaces.index');
+        Route::post('/workspaces', [ConnectWorkspaceController::class, 'store'])->name('workspaces.store');
+        Route::put('/workspaces/{workspace}', [ConnectWorkspaceController::class, 'update'])->name('workspaces.update');
+        Route::delete('/workspaces/{workspace}', [ConnectWorkspaceController::class, 'destroy'])->name('workspaces.destroy');
+
+        // Revision & DigiService Inbox
+        Route::get('/revisions', [ConnectRevisionController::class, 'index'])->name('revisions.index');
+        Route::post('/revisions', [ConnectRevisionController::class, 'store'])->name('revisions.store');
+        Route::get('/revisions/{revision}', [ConnectRevisionController::class, 'show'])->name('revisions.show');
+        Route::patch('/revisions/{revision}/status', [ConnectRevisionController::class, 'updateStatus'])->name('revisions.update-status');
+        Route::delete('/revisions/{revision}', [ConnectRevisionController::class, 'destroy'])->name('revisions.destroy');
+
+        // Task Management (Independent from YOIN Core Project Tasks)
+        Route::get('/tasks', [ConnectTaskController::class, 'index'])->name('tasks.index');
+        Route::post('/tasks', [ConnectTaskController::class, 'store'])->name('tasks.store');
+        Route::patch('/tasks/{task}/status', [ConnectTaskController::class, 'updateStatus'])->name('tasks.update-status');
+        Route::delete('/tasks/{task}', [ConnectTaskController::class, 'destroy'])->name('tasks.destroy');
+
+        // Contacts (Manual WA/Email recipients without requiring YOIN account)
+        Route::get('/contacts', [ConnectContactController::class, 'index'])->name('contacts.index');
+        Route::post('/contacts', [ConnectContactController::class, 'store'])->name('contacts.store');
+        Route::put('/contacts/{contact}', [ConnectContactController::class, 'update'])->name('contacts.update');
+        Route::delete('/contacts/{contact}', [ConnectContactController::class, 'destroy'])->name('contacts.destroy');
+
+        // Message Templates
+        Route::get('/templates', [ConnectTemplateController::class, 'index'])->name('templates.index');
+        Route::post('/templates', [ConnectTemplateController::class, 'store'])->name('templates.store');
+        Route::put('/templates/{template}', [ConnectTemplateController::class, 'update'])->name('templates.update');
+        Route::delete('/templates/{template}', [ConnectTemplateController::class, 'destroy'])->name('templates.destroy');
+
+        // Notification History & Retry
+        Route::get('/notifications', [ConnectNotificationLogController::class, 'index'])->name('notifications.index');
+        Route::post('/notifications/{message}/retry', [ConnectNotificationLogController::class, 'retry'])->name('notifications.retry');
+
+        // Hidden / Discreet Settings, Bot Simulator & Super Admin Feature Access Control
+        Route::get('/settings', [ConnectSettingsController::class, 'index'])->name('settings.index');
+        Route::post('/settings/integration', [ConnectSettingsController::class, 'updateIntegration'])->name('settings.integration.update');
+        Route::post('/settings/simulate-bot', [ConnectSettingsController::class, 'simulateBot'])->name('settings.simulate-bot');
+        Route::post('/settings/reset-simulator', [ConnectSettingsController::class, 'resetSimulator'])->name('settings.reset-simulator');
+        Route::post('/settings/test-send', [ConnectSettingsController::class, 'testSend'])->name('settings.test-send');
+        Route::post('/settings/access/{user}', [ConnectSettingsController::class, 'updateAccess'])->name('settings.access.update');
     });
 
 require __DIR__.'/auth.php';
